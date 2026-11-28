@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "wouter";
 import {
   Heart,
   MessageCircle,
@@ -16,6 +17,7 @@ interface Post {
   id: number;
   author: {
     id: number;
+    userId?: number;
     name: string;
     avatar: string;
     profession?: string;
@@ -39,9 +41,31 @@ interface PostComment {
   content: string;
   createdAt?: string;
   author?: {
+    userId?: number;
     name?: string;
     avatar?: string;
   };
+}
+
+function ProfileLink({
+  userId,
+  label,
+  children,
+}: {
+  userId?: number | null;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  if (!userId) return <>{children}</>;
+  return (
+    <Link
+      href={`/user/${userId}`}
+      aria-label={label ? `View ${label}'s profile` : undefined}
+      className="rounded-full hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+    >
+      {children}
+    </Link>
+  );
 }
 
 interface PostCardProps {
@@ -279,16 +303,20 @@ const PostCard: React.FC<PostCardProps> = ({
     >
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <img
-            src={post.author.avatar}
-            alt={post.author.name}
-            className="h-12 w-12 rounded-full object-cover ring-2 ring-cyan-100 dark:ring-cyan-900/60"
-          />
+          <ProfileLink userId={post.author.userId} label={post.author.name}>
+            <img
+              src={post.author.avatar}
+              alt={post.author.name}
+              className="h-12 w-12 rounded-full object-cover ring-2 ring-cyan-100 dark:ring-cyan-900/60"
+            />
+          </ProfileLink>
           <div>
             <div className="flex items-center gap-2">
-              <p translate="no" className="notranslate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {post.author.name}
-              </p>
+              <ProfileLink userId={post.author.userId}>
+                <p translate="no" className="notranslate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {post.author.name}
+                </p>
+              </ProfileLink>
               {post.author.verified && (
                 <span className="text-xs text-cyan-600 dark:text-cyan-400">✓</span>
               )}
@@ -580,9 +608,11 @@ const PostCard: React.FC<PostCardProps> = ({
             {comments.slice(0, showAllComments ? undefined : 3).map((item) => (
               <div key={item.id} className="rounded-xl bg-slate-50 dark:bg-slate-800/80 px-3 py-2">
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 notranslate">
-                    {item.author?.name || "Community member"}
-                  </p>
+                  <ProfileLink userId={item.author?.userId}>
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 notranslate">
+                      {item.author?.name || "Community member"}
+                    </p>
+                  </ProfileLink>
                   {(onEditComment || onDeleteComment) && (
                     <div className="flex items-center gap-2 text-[11px] text-slate-500">
                       {onEditComment && editingCommentId !== item.id && (

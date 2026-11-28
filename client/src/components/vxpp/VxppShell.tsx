@@ -677,8 +677,8 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
 
       {/* ── Main Content Area ── */}
       <div
-        className={`flex-1 min-w-0 min-h-0 flex flex-col ${
-          fullBleed ? "h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] lg:h-[100dvh] overflow-hidden" : "pb-20 lg:pb-6"
+        className={`min-w-0 min-h-0 flex flex-col ${
+          fullBleed ? "flex-none lg:flex-1 h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] lg:h-[100dvh] overflow-hidden" : "flex-1 pb-20 lg:pb-6"
         }`}
       >
         {children}

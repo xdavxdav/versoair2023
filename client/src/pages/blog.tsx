@@ -615,6 +615,7 @@ export default function BlogPage() {
                 id: post.id,
                 author: {
                   id: author.id || post.authorId,
+                  userId: author.userId,
                   name: author.displayName || "Verso community member",
                   avatar:
                     author.avatarUrl ||

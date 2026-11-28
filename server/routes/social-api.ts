@@ -1028,9 +1028,26 @@ router.get("/posts/:postId/comments", async (req: Request, res: Response) => {
       .limit(limitNum)
       .offset(offset);
 
+    const commentAuthorIds = [...new Set(comments.map((c) => c.authorId).filter(Boolean))];
+    const commentAuthors = commentAuthorIds.length
+      ? await db
+          .select({
+            id: socialUsers.id,
+            userId: socialUsers.userId,
+            name: socialUsers.displayName,
+            avatar: socialUsers.avatarUrl,
+          })
+          .from(socialUsers)
+          .where(inArray(socialUsers.id, commentAuthorIds))
+      : [];
+    const commentAuthorMap = new Map(commentAuthors.map((a) => [a.id, a]));
+
     res.json({
       success: true,
-      data: comments.map(({ editHistory, mentionedUsers, ...comment }) => comment),
+      data: comments.map(({ editHistory, mentionedUsers, ...comment }) => ({
+        ...comment,
+        author: commentAuthorMap.get(comment.authorId) ?? null,
+      })),
       pagination: {
         page: pageNum,
         limit: limitNum,
