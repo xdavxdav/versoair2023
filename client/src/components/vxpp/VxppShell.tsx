@@ -126,8 +126,39 @@ function resolveCopyLang(lang: string | undefined): CopyLang {
   return "en";
 }
 
+// iOS keeps the layout viewport the same height when the keyboard opens and pans the page instead,
+// which pushes a bottom composer out of sight. Track the visible area so the shell can match it.
+function useKeyboardViewport(enabled: boolean) {
+  const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null);
+
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!enabled || !vv) return;
+    const update = () => {
+      const keyboardOpen = vv.scale <= 1.01 && window.innerHeight - vv.height > 120;
+      if (keyboardOpen && window.scrollY !== 0) window.scrollTo(0, 0);
+      setViewport((prev) => {
+        if (!keyboardOpen) return prev === null ? prev : null;
+        if (prev && prev.height === vv.height && prev.top === vv.offsetTop) return prev;
+        return { height: vv.height, top: vv.offsetTop };
+      });
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      setViewport(null);
+    };
+  }, [enabled]);
+
+  return viewport;
+}
+
 export default function VxppShell({ children, fullBleed = false }: VxppShellProps) {
   const [currentPath] = useLocation();
+  const keyboardViewport = useKeyboardViewport(fullBleed);
   const { user } = useAuthContext();
   const { currentLang } = useLanguage();
   const copy = LABELS[resolveCopyLang(currentLang)];
@@ -309,8 +340,15 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
     <div
       data-testid="vxpp-shell"
       className={`${fullBleed ? "min-h-0" : "min-h-screen"} w-full bg-[#f6f3ee] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row ${
-        fullBleed ? "h-[100dvh] overflow-hidden" : ""
+        fullBleed
+          ? "max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-0 lg:h-[100dvh] overflow-hidden"
+          : ""
       }`}
+      style={
+        fullBleed && keyboardViewport
+          ? { top: keyboardViewport.top, bottom: "auto", height: keyboardViewport.height }
+          : undefined
+      }
     >
       {/* ── Desktop Left Navigation Rail ── */}
       <aside
@@ -677,8 +715,8 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
 
       {/* ── Main Content Area ── */}
       <div
-        className={`min-w-0 min-h-0 flex flex-col ${
-          fullBleed ? "flex-none lg:flex-1 h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-bottom))] lg:h-[100dvh] overflow-hidden" : "flex-1 pb-20 lg:pb-6"
+        className={`flex-1 min-w-0 min-h-0 flex flex-col ${
+          fullBleed ? "lg:h-[100dvh] overflow-hidden" : "pb-20 lg:pb-6"
         }`}
       >
         {children}
@@ -688,7 +726,9 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
       <nav
         aria-label="vxpp bottom navigation"
         data-testid="vxpp-bottom-nav"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]"
+        className={`lg:hidden z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] ${
+          fullBleed ? "relative shrink-0" : "fixed bottom-0 inset-x-0"
+        } ${fullBleed && keyboardViewport ? "hidden" : ""}`}
       >
         <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
           {primaryItems.map((item) => {
