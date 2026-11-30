@@ -111,6 +111,7 @@ interface AuthModalProps {
     identifier: string,
     password: string,
     isSignUp: boolean,
+    rememberMe?: boolean,
   ) => void;
   isLoading?: boolean;
   error?: string; // External error from parent (e.g., server response)
@@ -135,6 +136,7 @@ export default function AuthModal({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
 
   // Combine internal validation errors with external server errors
@@ -166,7 +168,7 @@ export default function AuthModal({
       }
     }
 
-    onAuthenticate(email, password, mode === "signup");
+    onAuthenticate(email, password, mode === "signup", rememberMe);
   };
 
   const handleClose = () => {
@@ -323,6 +325,27 @@ export default function AuthModal({
                       </button>
                     </div>
                   </div>
+
+                  {/* Remember me + forgot password (login only) */}
+                  {mode === "login" && (
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 text-sm text-slate-300 font-handstyle cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="rounded border-white/20 bg-white/5 accent-cyan-600"
+                        />
+                        Remember me
+                      </label>
+                      <a
+                        href="/auth/forgot-password"
+                        className="text-sm text-cyan-400 hover:underline font-handstyle"
+                      >
+                        Forgot password?
+                      </a>
+                    </div>
+                  )}
 
                   {/* Password strength (signup only) */}
                   {mode === "signup" && (
