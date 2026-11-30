@@ -21,6 +21,23 @@ interface ActivityItem {
   at: string;
 }
 
+const hasArea = (filter: LocationFilter) =>
+  Boolean(filter.countryCode || filter.cityId || filter.neighbourhoodId);
+
+function ChooseArea({ title }: { title: string }) {
+  return (
+    <div className={cardClass}>
+      <h3 className="mb-1 text-lg font-semibold text-slate-800 dark:text-slate-100">
+        {title}
+      </h3>
+      <p className="py-2 text-sm text-slate-600 dark:text-slate-400">
+        Choose your area in the location selector above the feed to see what is
+        trending and happening there.
+      </p>
+    </div>
+  );
+}
+
 const cardClass =
   "rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 p-4 shadow-sm backdrop-blur-sm transition-colors";
 
@@ -44,29 +61,28 @@ export function FeedTrends({
     queryKey: ["feed-trends", query],
     queryFn: () => getJson<TrendsResponse>(`/api/social-discovery/trends?${query}`),
     staleTime: 60 * 1000,
+    enabled: hasArea(filter),
   });
 
+  if (!hasArea(filter)) return <ChooseArea title="Trends near you" />;
+
   const widened = data && data.scope !== data.requestedScope;
+  const trends = widened ? [] : (data?.data ?? []);
 
   return (
     <div className={cardClass}>
       <h3 className="mb-1 text-lg font-semibold text-slate-800 dark:text-slate-100">
         Trends in {label}
       </h3>
-      {widened && (
-        <p className="mb-2 text-xs text-slate-600 dark:text-slate-400">
-          Quiet here so far — showing {data.scope === "global" ? "worldwide" : `${data.scope}-wide`} trends.
-        </p>
-      )}
       {isLoading ? (
         <p className="py-2 text-sm text-slate-600 dark:text-slate-400">Loading…</p>
-      ) : !data || data.data.length === 0 ? (
+      ) : trends.length === 0 ? (
         <p className="py-2 text-sm text-slate-600 dark:text-slate-400">
           No trends yet. Start one with a #hashtag in your next post.
         </p>
       ) : (
         <div className="space-y-1">
-          {data.data.map((trend, idx) => (
+          {trends.map((trend, idx) => (
             <button
               key={trend.tag}
               type="button"
@@ -111,7 +127,10 @@ export function FeedActivity({
     queryFn: () =>
       getJson<{ data: ActivityItem[] }>(`/api/social-discovery/activity?${query}`),
     staleTime: 60 * 1000,
+    enabled: hasArea(filter),
   });
+
+  if (!hasArea(filter)) return <ChooseArea title="Happening near you" />;
 
   const items = data?.data ?? [];
 
