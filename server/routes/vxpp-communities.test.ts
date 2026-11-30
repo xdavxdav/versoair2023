@@ -39,6 +39,28 @@ function createTestServer() {
         const found = communities.find((c) => c.slug === params[0]);
         return { rows: found ? [{ id: found.id }] : [] };
       }
+      if (q.startsWith("SELECT id, created_by FROM vxpp_communities WHERE id = $1")) {
+        const c = communities.find((x) => x.id === Number(params[0]));
+        return { rows: c ? [{ id: c.id, created_by: c.created_by }] : [] };
+      }
+      if (q.startsWith("SELECT 1 FROM vxpp_community_members WHERE community_id = $1")) {
+        const ok = members.some(
+          (m) => m.community_id === Number(params[0]) && m.user_id === Number(params[1]) && m.status === "approved",
+        );
+        return { rows: ok ? [{ "?column?": 1 }] : [] };
+      }
+      if (q.startsWith("SELECT user_id, user_name, created_at AS requested_at FROM vxpp_community_members")) {
+        return {
+          rows: members.filter((m) => m.community_id === Number(params[0]) && m.status === "pending"),
+        };
+      }
+      if (q.startsWith("UPDATE vxpp_community_members SET status = 'approved'")) {
+        const m = members.find(
+          (x) => x.community_id === Number(params[0]) && x.user_id === Number(params[1]) && x.status === "pending",
+        );
+        if (m) m.status = "approved";
+        return { rows: [], rowCount: m ? 1 : 0 };
+      }
       if (q.startsWith("SELECT id FROM vxpp_communities WHERE id = $1")) {
         const found = communities.find((c) => c.id === Number(params[0]));
         return { rows: found ? [{ id: found.id }] : [] };
@@ -67,16 +89,16 @@ function createTestServer() {
         if (idx >= 0) communities.splice(idx, 1);
         return { rows: [], rowCount: 1 };
       }
-      if (q.startsWith("SELECT community_id FROM vxpp_community_members WHERE user_id = $1")) {
+      if (q.startsWith("SELECT community_id, status FROM vxpp_community_members WHERE user_id = $1")) {
         return {
           rows: members
             .filter((m) => m.user_id === Number(params[0]))
-            .map((m) => ({ community_id: m.community_id })),
+            .map((m) => ({ community_id: m.community_id, status: m.status })),
         };
       }
       if (q.startsWith("SELECT community_id, COUNT(*)::int AS count FROM vxpp_community_members")) {
         const map = new Map<number, number>();
-        for (const m of members) map.set(m.community_id, (map.get(m.community_id) || 0) + 1);
+        for (const m of members.filter((x) => x.status === "approved")) map.set(m.community_id, (map.get(m.community_id) || 0) + 1);
         return { rows: [...map.entries()].map(([community_id, count]) => ({ community_id, count })) };
       }
       if (q.startsWith("SELECT community_id, COUNT(*)::int AS count FROM vxpp_community_posts")) {
@@ -85,7 +107,7 @@ function createTestServer() {
         return { rows: [...map.entries()].map(([community_id, count]) => ({ community_id, count })) };
       }
       if (q.startsWith("SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1")) {
-        return { rows: [{ count: members.filter((m) => m.community_id === Number(params[0])).length }] };
+        return { rows: [{ count: members.filter((m) => m.community_id === Number(params[0]) && m.status === "approved").length }] };
       }
       if (q.startsWith("SELECT COUNT(*)::int AS count FROM vxpp_community_posts WHERE community_id = $1")) {
         return { rows: [{ count: posts.filter((p) => p.community_id === Number(params[0])).length }] };
@@ -100,6 +122,7 @@ function createTestServer() {
             user_id: uid,
             created_by: uid,
             user_name: params[2],
+            status: params[3],
             created_date: new Date().toISOString(),
           });
         }
@@ -302,16 +325,42 @@ test("vxpp communities end-to-end: public read, anonymous write rejection, dupli
     });
     assert.equal(join1.status, 201);
     const join1Json = await join1.json();
-    assert.equal(join1Json.memberCount, 1);
-    assert.equal(join1Json.joined, true);
+    assert.equal(join1Json.memberCount, 0);
+    assert.equal(join1Json.joined, false);
+    assert.equal(join1Json.pending, true);
 
     const join2 = await fetch(`${srv.origin}/api/vxpp-communities/${created.id}/membership`, {
       method: "POST",
       headers: { "x-test-user": "20" },
     });
     const join2Json = await join2.json();
-    assert.equal(join2Json.memberCount, 1);
-    assert.equal(join2Json.joined, true);
+    assert.equal(join2Json.pending, true);
+
+    // Pending members are not members yet and cannot post
+    const pendingList = await (await fetch(`${srv.origin}/api/vxpp-communities`, { headers: { "x-test-user": "20" } })).json();
+    assert.deepEqual(pendingList.myCommunityIds, []);
+    assert.deepEqual(pendingList.myPendingCommunityIds, [created.id]);
+    const blockedPost = await fetch(`${srv.origin}/api/vxpp-communities/${created.id}/posts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "20" },
+      body: JSON.stringify({ body: "Let me in" }),
+    });
+    assert.equal(blockedPost.status, 403);
+
+    // Only the creator/admin can see and approve requests
+    const bobRequests = await fetch(`${srv.origin}/api/vxpp-communities/${created.id}/requests`, {
+      headers: { "x-test-user": "20" },
+    });
+    assert.equal(bobRequests.status, 403);
+    const aliceRequests = await (
+      await fetch(`${srv.origin}/api/vxpp-communities/${created.id}/requests`, { headers: { "x-test-user": "10" } })
+    ).json();
+    assert.equal(aliceRequests.requests.length, 1);
+    const approve = await fetch(`${srv.origin}/api/vxpp-communities/${created.id}/requests/20/approve`, {
+      method: "POST",
+      headers: { "x-test-user": "10" },
+    });
+    assert.equal(approve.status, 200);
 
     // List reports the signed-in user's memberships; anonymous gets none
     const mineRes = await fetch(`${srv.origin}/api/vxpp-communities`, { headers: { "x-test-user": "20" } });

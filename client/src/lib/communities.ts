@@ -65,6 +65,7 @@ export interface CommunitiesListResponse {
   memberCounts: Record<string, number>;
   postCounts: Record<string, number>;
   myCommunityIds: number[];
+  myPendingCommunityIds?: number[];
 }
 
 export interface CommunityDetailResponse {
@@ -73,6 +74,7 @@ export interface CommunityDetailResponse {
   memberCount: number;
   postCount: number;
   isMember: boolean;
+  isPending?: boolean;
   posts: VxppCommunityPost[];
   commentCounts: Record<string, number>;
   likeCounts: Record<string, number>;
@@ -160,22 +162,47 @@ export async function createVxppCommunity(input: {
   return parseJson<{ success: boolean; community: VxppCommunity }>(res);
 }
 
+export interface CommunityJoinRequest {
+  user_id: number;
+  user_name: string;
+  requested_at: string;
+}
+
+export async function listCommunityJoinRequests(
+  communityId: number,
+): Promise<{ success: boolean; requests: CommunityJoinRequest[] }> {
+  const res = await authenticatedFetch(`/api/vxpp-communities/${communityId}/requests`);
+  return parseJson(res);
+}
+
+export async function decideCommunityJoinRequest(
+  communityId: number,
+  userId: number,
+  approve: boolean,
+): Promise<{ success: boolean }> {
+  const res = await authenticatedFetch(
+    `/api/vxpp-communities/${communityId}/requests/${userId}${approve ? "/approve" : ""}`,
+    { method: approve ? "POST" : "DELETE" },
+  );
+  return parseJson(res);
+}
+
 export async function joinVxppCommunity(
   communityId: number,
-): Promise<{ success: boolean; joined: boolean; memberCount: number }> {
+): Promise<{ success: boolean; joined: boolean; pending?: boolean; memberCount: number }> {
   const res = await authenticatedFetch(`/api/vxpp-communities/${communityId}/membership`, {
     method: "POST",
   });
-  return parseJson<{ success: boolean; joined: boolean; memberCount: number }>(res);
+  return parseJson<{ success: boolean; joined: boolean; pending?: boolean; memberCount: number }>(res);
 }
 
 export async function leaveVxppCommunity(
   communityId: number,
-): Promise<{ success: boolean; joined: boolean; memberCount: number }> {
+): Promise<{ success: boolean; joined: boolean; pending?: boolean; memberCount: number }> {
   const res = await authenticatedFetch(`/api/vxpp-communities/${communityId}/membership`, {
     method: "DELETE",
   });
-  return parseJson<{ success: boolean; joined: boolean; memberCount: number }>(res);
+  return parseJson<{ success: boolean; joined: boolean; pending?: boolean; memberCount: number }>(res);
 }
 
 export async function createVxppCommunityPost(

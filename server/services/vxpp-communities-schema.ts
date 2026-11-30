@@ -23,6 +23,7 @@ export const VXPP_COMMUNITIES_SCHEMA_UPGRADES: readonly string[] = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT vxpp_community_members_unique UNIQUE (community_id, user_id)
   )`,
+  `ALTER TABLE vxpp_community_members ADD COLUMN IF NOT EXISTS status VARCHAR(12) NOT NULL DEFAULT 'approved'`,
   `CREATE INDEX IF NOT EXISTS vxpp_community_members_community_idx ON vxpp_community_members (community_id)`,
   `CREATE TABLE IF NOT EXISTS vxpp_community_posts (
     id SERIAL PRIMARY KEY,

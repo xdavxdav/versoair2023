@@ -33,6 +33,7 @@ export default function Communities() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
   const [busyId, setBusyId] = useState<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -45,6 +46,7 @@ export default function Communities() {
       setMemberCounts(data.memberCounts || {});
       setPostCounts(data.postCounts || {});
       setMyIds(new Set(data.myCommunityIds || []));
+      setPendingIds(new Set(data.myPendingCommunityIds || []));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load communities.");
     } finally {
@@ -84,7 +86,7 @@ export default function Communities() {
       redirectToSignIn();
       return;
     }
-    const alreadyMember = myIds.has(community.id);
+    const alreadyMember = myIds.has(community.id) || pendingIds.has(community.id);
     setBusyId(community.id);
     setError("");
     try {
@@ -94,6 +96,12 @@ export default function Communities() {
       setMyIds((prev) => {
         const next = new Set(prev);
         if (res.joined) next.add(community.id);
+        else next.delete(community.id);
+        return next;
+      });
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        if (res.pending) next.add(community.id);
         else next.delete(community.id);
         return next;
       });
@@ -260,6 +268,7 @@ export default function Communities() {
                 memberCount={memberCounts[String(community.id)] || 0}
                 postCount={postCounts[String(community.id)] || 0}
                 isMember={myIds.has(community.id)}
+                isPending={pendingIds.has(community.id)}
                 busy={busyId === community.id}
                 onToggleMembership={handleToggleMembership}
               />

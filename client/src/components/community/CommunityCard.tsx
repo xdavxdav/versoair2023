@@ -10,6 +10,7 @@ interface CommunityCardProps {
   memberCount: number;
   postCount: number;
   isMember: boolean;
+  isPending?: boolean;
   busy?: boolean;
   onToggleMembership: (community: VxppCommunity) => void;
 }
@@ -19,6 +20,7 @@ export default function CommunityCard({
   memberCount,
   postCount,
   isMember,
+  isPending = false,
   busy = false,
   onToggleMembership,
 }: CommunityCardProps) {
@@ -49,6 +51,7 @@ export default function CommunityCard({
         <JoinButton
           size="sm"
           isMember={isMember}
+          isPending={isPending}
           loading={busy}
           onToggle={(e) => {
             e.preventDefault();

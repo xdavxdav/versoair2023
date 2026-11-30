@@ -179,6 +179,7 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
         queryPool.query(
           `SELECT community_id, COUNT(*)::int AS count
            FROM vxpp_community_members
+           WHERE status = 'approved'
            GROUP BY community_id`,
         ),
         queryPool.query(
@@ -188,7 +189,7 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
         ),
         actor
           ? queryPool.query(
-              `SELECT community_id FROM vxpp_community_members WHERE user_id = $1`,
+              `SELECT community_id, status FROM vxpp_community_members WHERE user_id = $1`,
               [actor.userId],
             )
           : Promise.resolve({ rows: [] as Array<{ community_id: number }> }),
@@ -197,7 +198,12 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
       return res.json({
         success: true,
         items: listRes.rows,
-        myCommunityIds: mineRows.rows.map((r: any) => Number(r.community_id)),
+        myCommunityIds: mineRows.rows
+          .filter((r: any) => (r.status ?? "approved") === "approved")
+          .map((r: any) => Number(r.community_id)),
+        myPendingCommunityIds: mineRows.rows
+          .filter((r: any) => r.status === "pending")
+          .map((r: any) => Number(r.community_id)),
         memberCounts: toCountRecord(memberRows.rows),
         postCounts: toCountRecord(postRows.rows),
       });
@@ -496,7 +502,7 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
     try {
       await ensureSchema();
       const exists = await queryPool.query(
-        `SELECT id FROM vxpp_communities WHERE id = $1 LIMIT 1`,
+        `SELECT id, created_by FROM vxpp_communities WHERE id = $1 LIMIT 1`,
         [communityId],
       );
       if (exists.rows.length === 0) {
@@ -507,28 +513,33 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
         actor.userId,
         (req as any).user?.name,
       );
+      // Everyone else waits for approval from an admin or the community creator.
+      const autoApprove =
+        actor.isAdmin || Number(exists.rows[0].created_by) === actor.userId;
       await queryPool.query(
-        `INSERT INTO vxpp_community_members (community_id, user_id, user_name)
-         VALUES ($1, $2, $3)
+        `INSERT INTO vxpp_community_members (community_id, user_id, user_name, status)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (community_id, user_id) DO NOTHING`,
-        [communityId, actor.userId, userName],
+        [communityId, actor.userId, userName, autoApprove ? "approved" : "pending"],
       );
       const [memberRes, countRes] = await Promise.all([
         queryPool.query(
-          `SELECT id, community_id, user_id AS created_by, user_name, created_at AS created_date
+          `SELECT id, community_id, user_id AS created_by, user_name, status, created_at AS created_date
            FROM vxpp_community_members
            WHERE community_id = $1 AND user_id = $2
            LIMIT 1`,
           [communityId, actor.userId],
         ),
         queryPool.query(
-          `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1`,
+          `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1 AND status = 'approved'`,
           [communityId],
         ),
       ]);
+      const status = memberRes.rows[0]?.status ?? "pending";
       return res.status(201).json({
         success: true,
-        joined: true,
+        joined: status === "approved",
+        pending: status === "pending",
         membership: memberRes.rows[0] || null,
         memberCount: Number(countRes.rows[0]?.count) || 0,
       });
@@ -555,18 +566,100 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
         [communityId, actor.userId],
       );
       const countRes = await queryPool.query(
-        `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1`,
+        `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1 AND status = 'approved'`,
         [communityId],
       );
       return res.json({
         success: true,
         joined: false,
+        pending: false,
         membership: null,
         memberCount: Number(countRes.rows[0]?.count) || 0,
       });
     } catch (error) {
       console.error("[VXPP-COMMUNITIES] DELETE membership error:", error);
       return res.status(500).json({ success: false, error: "Could not leave community." });
+    }
+  });
+
+  // ── Join requests: community creator or admin only ──────────────────────────
+  async function loadManagedCommunity(req: Request, res: Response) {
+    const actor = getActor(req);
+    if (!actor) {
+      res.status(401).json({ success: false, error: "Sign in required." });
+      return null;
+    }
+    const communityId = Number(req.params.id);
+    if (!Number.isSafeInteger(communityId) || communityId <= 0) {
+      res.status(400).json({ success: false, error: "Invalid community id." });
+      return null;
+    }
+    await ensureSchema();
+    const { rows } = await queryPool.query(
+      `SELECT id, created_by FROM vxpp_communities WHERE id = $1 LIMIT 1`,
+      [communityId],
+    );
+    if (rows.length === 0) {
+      res.status(404).json({ success: false, error: "Community not found." });
+      return null;
+    }
+    if (Number(rows[0].created_by) !== actor.userId && !actor.isAdmin) {
+      res.status(403).json({ success: false, error: "Only an admin or the community creator can manage requests." });
+      return null;
+    }
+    return { communityId };
+  }
+
+  router.get("/:id/requests", auth(), async (req: Request, res: Response) => {
+    try {
+      const ctx = await loadManagedCommunity(req, res);
+      if (!ctx) return;
+      const { rows } = await queryPool.query(
+        `SELECT user_id, user_name, created_at AS requested_at
+         FROM vxpp_community_members
+         WHERE community_id = $1 AND status = 'pending'
+         ORDER BY created_at ASC`,
+        [ctx.communityId],
+      );
+      return res.json({ success: true, requests: rows });
+    } catch (error) {
+      console.error("[VXPP-COMMUNITIES] GET requests error:", error);
+      return res.status(500).json({ success: false, error: "Could not load requests." });
+    }
+  });
+
+  router.post("/:id/requests/:userId/approve", auth(), async (req: Request, res: Response) => {
+    try {
+      const ctx = await loadManagedCommunity(req, res);
+      if (!ctx) return;
+      const { rowCount } = await queryPool.query(
+        `UPDATE vxpp_community_members SET status = 'approved'
+         WHERE community_id = $1 AND user_id = $2 AND status = 'pending'`,
+        [ctx.communityId, Number(req.params.userId)],
+      );
+      if (!rowCount) {
+        return res.status(404).json({ success: false, error: "No pending request." });
+      }
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("[VXPP-COMMUNITIES] approve error:", error);
+      return res.status(500).json({ success: false, error: "Could not approve request." });
+    }
+  });
+
+  router.delete("/:id/requests/:userId", auth(), async (req: Request, res: Response) => {
+    try {
+      const ctx = await loadManagedCommunity(req, res);
+      if (!ctx) return;
+      await queryPool.query(
+        `DELETE FROM vxpp_community_members
+         WHERE community_id = $1 AND user_id = $2 AND status = 'pending'`,
+        [ctx.communityId, Number(req.params.userId)],
+      );
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("[VXPP-COMMUNITIES] decline error:", error);
+      return res.status(500).json({ success: false, error: "Could not decline request." });
     }
   });
 
@@ -590,11 +683,21 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
     try {
       await ensureSchema();
       const exists = await queryPool.query(
-        `SELECT id FROM vxpp_communities WHERE id = $1 LIMIT 1`,
+        `SELECT id, created_by FROM vxpp_communities WHERE id = $1 LIMIT 1`,
         [communityId],
       );
       if (exists.rows.length === 0) {
         return res.status(404).json({ success: false, error: "Community not found." });
+      }
+      if (!actor.isAdmin && Number(exists.rows[0].created_by) !== actor.userId) {
+        const mem = await queryPool.query(
+          `SELECT 1 FROM vxpp_community_members
+           WHERE community_id = $1 AND user_id = $2 AND status = 'approved' LIMIT 1`,
+          [communityId, actor.userId],
+        );
+        if (mem.rows.length === 0) {
+          return res.status(403).json({ success: false, error: "Your membership must be approved before you can post." });
+        }
       }
       const authorName = await resolveSessionAuthorName(
         queryPool,
@@ -643,7 +746,7 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
       const [memberCountRes, postCountRes, postsRes, likeRows, commentRows, myMemberRes, myLikesRes] =
         await Promise.all([
           queryPool.query(
-            `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1`,
+            `SELECT COUNT(*)::int AS count FROM vxpp_community_members WHERE community_id = $1 AND status = 'approved'`,
             [communityId],
           ),
           queryPool.query(
@@ -674,7 +777,7 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
           ),
           actor
             ? queryPool.query(
-                `SELECT id, community_id, user_id AS created_by, user_name, created_at AS created_date
+                `SELECT id, community_id, user_id AS created_by, user_name, status, created_at AS created_date
                  FROM vxpp_community_members
                  WHERE community_id = $1 AND user_id = $2
                  LIMIT 1`,
@@ -698,6 +801,8 @@ export function createVxppCommunitiesRouter(deps: VxppCommunitiesDeps = {}) {
         likeCounts: toCountRecord(likeRows.rows),
         commentCounts: toCountRecord(commentRows.rows),
         membership: myMemberRes.rows[0] || null,
+        isMember: (myMemberRes.rows[0]?.status ?? null) === "approved",
+        isPending: myMemberRes.rows[0]?.status === "pending",
         myLikes: myLikesRes.rows.map((r: any) => Number(r.post_id)),
       });
     } catch (error) {

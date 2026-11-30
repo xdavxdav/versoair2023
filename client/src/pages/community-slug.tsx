@@ -11,6 +11,9 @@ import {
   deleteVxppCommunityPost,
   getVxppCommunityBySlug,
   joinVxppCommunity,
+  listCommunityJoinRequests,
+  decideCommunityJoinRequest,
+  type CommunityJoinRequest,
   leaveVxppCommunity,
   likeVxppCommunityPost,
   unlikeVxppCommunityPost,
@@ -31,6 +34,8 @@ export default function CommunitySlugPage({
   const [memberCount, setMemberCount] = useState(0);
   const [postCount, setPostCount] = useState(0);
   const [isMember, setIsMember] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const [requests, setRequests] = useState<CommunityJoinRequest[]>([]);
   const [posts, setPosts] = useState<VxppCommunityPost[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
@@ -50,6 +55,31 @@ export default function CommunitySlugPage({
       ["admin", "superuser", "moderator"].includes(String(user?.role || "").toLowerCase()),
   );
 
+  const canManage = Boolean(
+    user && community && (isStaff || String(community.created_by) === String(user.id)),
+  );
+
+  useEffect(() => {
+    if (!canManage || !community) {
+      setRequests([]);
+      return;
+    }
+    listCommunityJoinRequests(community.id)
+      .then((r) => setRequests(r.requests || []))
+      .catch(() => setRequests([]));
+  }, [canManage, community]);
+
+  async function decide(userId: number, approve: boolean) {
+    if (!community) return;
+    try {
+      await decideCommunityJoinRequest(community.id, userId, approve);
+      setRequests((prev) => prev.filter((r) => r.user_id !== userId));
+      if (approve) setMemberCount((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update request.");
+    }
+  }
+
   const loadDetail = useCallback(async () => {
     if (!slug) {
       setNotFound(true);
@@ -65,6 +95,7 @@ export default function CommunitySlugPage({
       setMemberCount(data.memberCount || 0);
       setPostCount(data.postCount || 0);
       setIsMember(Boolean(data.isMember));
+      setIsPending(Boolean(data.isPending));
       setPosts(data.posts || []);
       setCommentCounts(data.commentCounts || {});
       setLikeCounts(data.likeCounts || {});
@@ -98,10 +129,12 @@ export default function CommunitySlugPage({
     setMembershipBusy(true);
     setError("");
     try {
-      const res = isMember
-        ? await leaveVxppCommunity(community.id)
-        : await joinVxppCommunity(community.id);
+      const res =
+        isMember || isPending
+          ? await leaveVxppCommunity(community.id)
+          : await joinVxppCommunity(community.id);
       setIsMember(res.joined);
+      setIsPending(Boolean(res.pending));
       setMemberCount(res.memberCount);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update membership.");
@@ -244,6 +277,7 @@ export default function CommunitySlugPage({
                 <div className="shrink-0">
                   <JoinButton
                     isMember={isMember}
+                    isPending={isPending}
                     loading={membershipBusy}
                     onToggle={handleToggleMembership}
                   />
@@ -255,6 +289,37 @@ export default function CommunitySlugPage({
               <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
                 {error}
               </div>
+            )}
+
+            {canManage && requests.length > 0 && (
+              <section className="rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/20 p-4 space-y-2">
+                <p className="text-sm font-semibold text-[#1A202C] dark:text-slate-100">
+                  Join requests ({requests.length})
+                </p>
+                {requests.map((r) => (
+                  <div key={r.user_id} className="flex items-center justify-between gap-3">
+                    <span translate="no" className="notranslate truncate text-sm text-slate-800 dark:text-slate-200">
+                      {r.user_name}
+                    </span>
+                    <span className="flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void decide(r.user_id, true)}
+                        className="rounded-full bg-[#B56535] px-3 py-1 text-xs font-semibold text-white hover:bg-[#9C542A]"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void decide(r.user_id, false)}
+                        className="rounded-full border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        Decline
+                      </button>
+                    </span>
+                  </div>
+                ))}
+              </section>
             )}
 
             {user && isMember ? (
@@ -272,7 +337,9 @@ export default function CommunitySlugPage({
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#1A202C] dark:text-slate-100">
                       {user
-                        ? "Join to post in this community"
+                        ? isPending
+                          ? "Your request is waiting for approval"
+                          : "Request to join this community"
                         : "Sign in to join and share updates"}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -283,6 +350,7 @@ export default function CommunitySlugPage({
                 {user ? (
                   <JoinButton
                     isMember={false}
+                    isPending={isPending}
                     loading={membershipBusy}
                     onToggle={handleToggleMembership}
                   />

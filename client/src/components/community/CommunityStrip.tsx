@@ -23,7 +23,7 @@ export default function CommunityStrip() {
     listVxppCommunities()
       .then((res) => {
         if (!active) return;
-        const mine = new Set(res.myCommunityIds || []);
+        const mine = new Set([...(res.myCommunityIds || []), ...(res.myPendingCommunityIds || [])]);
         setItems((res.items || []).filter((c) => !mine.has(c.id)));
         setMemberCounts(res.memberCounts || {});
         setPostCounts(res.postCounts || {});
