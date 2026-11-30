@@ -46,7 +46,7 @@ const PORTAL_DEFINITIONS: PortalDefinition[] = [
     label: "Dashboard",
     description: "Home, directory & business search",
     icon: <Globe className="w-6 h-6" />,
-    href: "/",
+    href: "/dashboard",
     gradient: "from-blue-600 to-cyan-500",
     borderColor: "border-blue-500/30",
     badge: "Free",
@@ -152,6 +152,25 @@ export default function PortalSelector({
   const { access, canAccessAdmin, isLoading } = usePortalAccess();
   const [, setLocation] = useLocation();
 
+  // On the profile page the selector sits on a light card, so it needs theme-aware colours.
+  const ui = compact
+    ? {
+        title: "text-slate-900 dark:text-white",
+        subtitle: "text-slate-500 dark:text-white/50",
+        card: "bg-stone-50 dark:bg-white/[0.04] hover:bg-stone-100 dark:hover:bg-white/[0.08]",
+        cardTitle: "text-slate-900 dark:text-white",
+        cardText: "text-slate-500 dark:text-white/40",
+        arrow: "text-slate-300 dark:text-white/20 group-hover:text-slate-600 dark:group-hover:text-white/60",
+      }
+    : {
+        title: "text-white",
+        subtitle: "text-white/50",
+        card: "bg-white/[0.04] hover:bg-white/[0.08]",
+        cardTitle: "text-white",
+        cardText: "text-white/40",
+        arrow: "text-white/20 group-hover:text-white/60",
+      };
+
   if (!user) return null;
 
   if (isLoading) {
@@ -187,10 +206,10 @@ export default function PortalSelector({
     <div className={className}>
       {showHeading && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-white">
+          <h2 className={`text-xl font-bold ${ui.title}`}>
             {compact ? "My Portals" : "Select a Portal"}
           </h2>
-          <p className="text-white/50 text-sm mt-1">
+          <p className={`${ui.subtitle} text-sm mt-1`}>
             {compact
               ? "Quick access to your active portals"
               : "Choose where you'd like to go"}
@@ -206,7 +225,7 @@ export default function PortalSelector({
           <button
             key={portal.id}
             onClick={() => setLocation(portal.href)}
-            className={`group relative bg-white/[0.04] backdrop-blur-sm border ${portal.borderColor} rounded-xl p-5 text-left hover:bg-white/[0.08] transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]`}
+            className={`group relative ${ui.card} backdrop-blur-sm border ${portal.borderColor} rounded-xl p-5 text-left transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]`}
           >
             {/* Badge */}
             {portal.badge && (
@@ -225,11 +244,11 @@ export default function PortalSelector({
             </div>
 
             {/* Text */}
-            <h3 className="text-white font-semibold text-sm">{portal.label}</h3>
-            <p className="text-white/40 text-xs mt-1">{portal.description}</p>
+            <h3 className={`${ui.cardTitle} font-semibold text-sm`}>{portal.label}</h3>
+            <p className={`${ui.cardText} text-xs mt-1`}>{portal.description}</p>
 
             {/* Arrow */}
-            <ArrowRight className="absolute bottom-4 right-4 w-4 h-4 text-white/20 group-hover:text-white/60 transition-colors" />
+            <ArrowRight className={`absolute bottom-4 right-4 w-4 h-4 ${ui.arrow} transition-colors`} />
           </button>
         ))}
       </div>

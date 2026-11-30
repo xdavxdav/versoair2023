@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getAccountFamily,
+  getDashboardAccountPath,
   getDashboardDestination,
   getDashboardAccountOptions,
   getGeoAdminDestination,
@@ -39,14 +40,35 @@ test("dashboard account choices follow the user's available accounts", () => {
 
   assert.deepEqual(
     getDashboardAccountOptions(user, false, false).map((account) => account.id),
-    ["general", "artist", "streamer", "contractor"],
+    ["general", "artist", "contractor"],
   );
   assert.deepEqual(
     getDashboardAccountOptions(
       { ...user, portals: ["general", "streamer", "geo-admin"] },
       true,
     ).map((account) => account.id),
-    ["general", "business", "geo-admin", "artist", "streamer", "contractor"],
+    ["general", "business", "geo-admin", "artist", "contractor"],
+  );
+  // The server lists "streamer" for everyone; only a streamer/creator earns it.
+  assert.deepEqual(
+    getDashboardAccountOptions({ ...user, role: "creator" }, false).map(
+      (account) => account.id,
+    ),
+    ["general", "artist", "streamer", "contractor"],
+  );
+});
+
+test("each account choice opens its real portal", () => {
+  const user = { id: "5", email: "m@example.test", role: "user" };
+  assert.equal(getDashboardAccountPath("artist", user), "/artist-portal/dashboard");
+  assert.equal(getDashboardAccountPath("streamer", user), "/stream");
+  assert.equal(getDashboardAccountPath("contractor", user), "/contracts");
+  assert.equal(getDashboardAccountPath("staff", user), "/geo-admin/workspace");
+  assert.equal(getDashboardAccountPath("business", user), "/dashboard?account=business");
+  assert.equal(getDashboardAccountPath("general", user), "/dashboard?account=general");
+  assert.equal(
+    getDashboardAccountPath("geo-admin", { ...user, subscriptionTier: "free" }),
+    "/dashboard?account=geo-admin&from=geoadmin",
   );
 });
 

@@ -142,8 +142,18 @@ export function getDashboardAccountOptions(
   ).toLowerCase();
   const portals = (user.portals || []).map((portal) => portal.toLowerCase());
   const isStaff = STAFF_ROLES.has(role);
-  const available = new Set<DashboardAccountId>(["general", "streamer"]);
+  const available = new Set<DashboardAccountId>(["general"]);
 
+  // The server lists "streamer" for every account, so it only counts when the
+  // account itself is a streamer/creator (or staff).
+  if (
+    isStaff ||
+    STREAMER_ALIASES.has(role) ||
+    portals.includes("music") ||
+    portals.includes("musical")
+  ) {
+    available.add("streamer");
+  }
   if (isStaff) available.add("staff");
   if (isStaff || hasBusiness) available.add("business");
   if (
@@ -196,6 +206,30 @@ export function getSelectedDashboardAccount(
   }
 
   return "general";
+}
+
+/** The page an account choice opens: its real portal, not a re-themed copy of /dashboard. */
+export function getDashboardAccountPath(
+  account: DashboardAccountId,
+  user: AuthUser | null | undefined,
+): string {
+  switch (account) {
+    case "staff":
+      return "/geo-admin/workspace";
+    case "geo-admin":
+      return getGeoAdminDestination(user).path;
+    case "artist":
+      return "/artist-portal/dashboard";
+    case "streamer":
+      return "/stream";
+    case "contractor":
+      return "/contracts";
+    case "business":
+      return "/dashboard?account=business";
+    case "general":
+    default:
+      return "/dashboard?account=general";
+  }
 }
 
 export function getDashboardAccountLabel(account: DashboardAccountId): string {

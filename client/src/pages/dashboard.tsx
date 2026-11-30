@@ -5,6 +5,7 @@ import GeoAdminSubscriberView from "@/components/GeoAdminSubscriberView";
 import {
   getDashboardAccountLabel,
   getDashboardAccountOptions,
+  getDashboardAccountPath,
   getSelectedDashboardAccount,
 } from "@/lib/dashboard-routes";
 import { Button } from "@/components/ui/button";
@@ -2621,10 +2622,9 @@ export default function UserDashboard() {
                     );
                     if (!nextAccount) return;
 
-                    const nextParams = new URLSearchParams(routeParams);
-                    nextParams.set("account", nextAccount.id);
-                    if (cameFromGeoAdmin) nextParams.set("from", "geoadmin");
-                    setLocation(`/dashboard?${nextParams.toString()}`);
+                    setLocation(
+                      getDashboardAccountPath(nextAccount.id, authUser),
+                    );
                   }}
                 >
                   {accountOptions.map((account) => (
