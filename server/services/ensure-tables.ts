@@ -378,6 +378,12 @@ export async function ensureAllTables(
       `ALTER TABLE inbox_messages ADD COLUMN IF NOT EXISTS client_message_id TEXT`,
       `ALTER TABLE inbox_attachments ADD COLUMN IF NOT EXISTS uploaded_by INTEGER`,
       `ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS allow_media_download BOOLEAN DEFAULT FALSE`,
+      `ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS country_code VARCHAR(2)`,
+      `ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS city_id INTEGER`,
+      `ALTER TABLE social_posts ADD COLUMN IF NOT EXISTS neighbourhood_id INTEGER`,
+      `CREATE INDEX IF NOT EXISTS social_posts_city_idx ON social_posts (city_id, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS social_posts_country_idx ON social_posts (country_code, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS social_posts_neighbourhood_idx ON social_posts (neighbourhood_id, created_at DESC)`,
       `ALTER TABLE albums ADD COLUMN IF NOT EXISTS pochette TEXT`,
     ];
     for (const alt of INBOX_MESSAGES_ADDITIONS) {
@@ -1134,6 +1140,9 @@ const TABLE_STATEMENTS: TableDef[] = [
       edit_history JSONB,
       metadata JSONB,
       track_id INTEGER,
+      country_code VARCHAR(2),
+      city_id INTEGER,
+      neighbourhood_id INTEGER,
       created_at TIMESTAMP DEFAULT NOW(),
       updated_at TIMESTAMP DEFAULT NOW(),
       deleted_at TIMESTAMP

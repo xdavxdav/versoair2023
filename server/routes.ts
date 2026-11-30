@@ -12,6 +12,7 @@ import authRouter from "./routes/auth";
 import accountRouter from "./routes/account";
 import oauthRouter from "./routes/oauth";
 import socialApiRoutes from "./routes/social-api";
+import socialDiscoveryRoutes from "./routes/social-discovery";
 import faqApiRoutes from "./routes/faq-api";
 import ticketsRouter from "./routes/tickets";
 import implementationTrackingRouter from "./routes/implementation-tracking";
@@ -203,6 +204,7 @@ export async function registerRoutes(app: Express) {
 
   // Register social blog API routes
   app.use("/api/social", socialApiRoutes);
+  app.use("/api/social-discovery", socialDiscoveryRoutes);
 
   // Register FAQ API routes
   app.use("/api/faq", faqApiRoutes);

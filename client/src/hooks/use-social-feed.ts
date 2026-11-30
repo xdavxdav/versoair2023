@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useState, useCallback } from "react";
 import { authenticatedFetch } from "@/lib/auth";
+import { locationQueryString, type LocationFilter } from "@/hooks/use-feed-location";
 
 interface PostData {
   id: number;
@@ -19,6 +20,11 @@ interface PostData {
   engagementScore: number;
   isTrending: boolean;
   createdAt: Date;
+  location?: {
+    city: string | null;
+    neighbourhood: string | null;
+    countryCode: string | null;
+  } | null;
   author?: {
     id: number;
     displayName: string;
@@ -47,6 +53,7 @@ export const useSocialFeed = (
   sort: "recent" | "trending" = "recent",
   postType?: string,
   search?: string,
+  location?: LocationFilter,
 ) => {
   const [page, setPage] = useState(initialPage);
   const queryClient = useQueryClient();
@@ -58,7 +65,7 @@ export const useSocialFeed = (
     isError,
     error,
   } = useQuery({
-    queryKey: ["socialFeed", page, limit, sort, postType, search],
+    queryKey: ["socialFeed", page, limit, sort, postType, search, location],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
@@ -67,6 +74,11 @@ export const useSocialFeed = (
       });
       if (postType) params.set("postType", postType);
       if (search) params.set("q", search);
+      if (location) {
+        new URLSearchParams(locationQueryString(location)).forEach((v, k) =>
+          params.set(k, v),
+        );
+      }
       const response = await fetch(`/api/social/posts?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to fetch feed");
       return (await response.json()) as FeedResponse;
@@ -122,6 +134,7 @@ export const useSocialFeed = (
       allowMediaDownload?: boolean;
       tags?: string[];
       postType?: string;
+      location?: LocationFilter;
     }) => {
       const response = await authenticatedFetch("/api/social/posts", {
         method: "POST",

@@ -22,6 +22,7 @@ import {
 } from "../services/notification-service";
 
 import { numericRouteParam } from "../middleware/numeric-route-param";
+import { parseLocationScope, resolveLocation } from "../utils/social-location";
 
 const router = Router();
 for (const param of ["postId", "userId", "commentId"]) {
@@ -30,7 +31,7 @@ for (const param of ["postId", "userId", "commentId"]) {
 
 const INTERNAL_PUBLIC_ACCOUNT_USERNAMES = ["joel_007", "admin_025"] as const;
 
-async function getInternalSocialProfileIds(): Promise<number[]> {
+export async function getInternalSocialProfileIds(): Promise<number[]> {
   const accounts = await db
     .select({ id: users.id })
     .from(users)
@@ -146,6 +147,42 @@ async function enrichPostsWithTracks(posts: any[]) {
   }));
 }
 
+// Adds `location` ({ city, neighbourhood, countryCode }) names to feed posts.
+async function enrichPostsWithLocations(posts: any[]) {
+  const cityIds = [...new Set(posts.map((p) => p.cityId).filter(Boolean))];
+  const neighbourhoodIds = [
+    ...new Set(posts.map((p) => p.neighbourhoodId).filter(Boolean)),
+  ];
+  if (cityIds.length === 0 && neighbourhoodIds.length === 0) return posts;
+
+  const [cities, neighbourhoods] = await Promise.all([
+    cityIds.length
+      ? pool.query(`SELECT id, name FROM cities WHERE id = ANY($1::int[])`, [cityIds])
+      : { rows: [] },
+    neighbourhoodIds.length
+      ? pool.query(`SELECT id, name FROM neighbourhoods WHERE id = ANY($1::int[])`, [
+          neighbourhoodIds,
+        ])
+      : { rows: [] },
+  ]);
+  const cityNames = new Map(cities.rows.map((r: any) => [r.id, r.name]));
+  const neighbourhoodNames = new Map(
+    neighbourhoods.rows.map((r: any) => [r.id, r.name]),
+  );
+
+  return posts.map((post) => ({
+    ...post,
+    location:
+      post.cityId || post.neighbourhoodId || post.countryCode
+        ? {
+            city: cityNames.get(post.cityId) ?? null,
+            neighbourhood: neighbourhoodNames.get(post.neighbourhoodId) ?? null,
+            countryCode: post.countryCode ?? null,
+          }
+        : null,
+  }));
+}
+
 async function syncFollowerCount(socialUserId: number): Promise<void> {
   const followers = await db
     .select({ id: socialFollowers.id })
@@ -183,6 +220,15 @@ router.get("/posts", async (req: Request, res: Response) => {
     if (typeof q === "string" && q.trim()) {
       const term = `%${q.trim().slice(0, 80).replace(/[\\%_]/g, "\\$&")}%`;
       conditions.push(sql`${socialPosts.content} ILIKE ${term}`);
+    }
+    // Most specific place wins; a city feed never needs the country filter too.
+    const scope = parseLocationScope(req.query);
+    if (scope.neighbourhoodId) {
+      conditions.push(eq(socialPosts.neighbourhoodId, scope.neighbourhoodId));
+    } else if (scope.cityId) {
+      conditions.push(eq(socialPosts.cityId, scope.cityId));
+    } else if (scope.countryCode) {
+      conditions.push(eq(socialPosts.countryCode, scope.countryCode));
     }
 
     let query = db
@@ -224,10 +270,11 @@ router.get("/posts", async (req: Request, res: Response) => {
 
     // Attach track info for music posts
     const withTracks = await enrichPostsWithTracks(enrichedPosts);
+    const withLocations = await enrichPostsWithLocations(withTracks);
 
     res.json({
       success: true,
-      data: withTracks,
+      data: withLocations,
       pagination: {
         page: pageNum,
         limit: limitNum,
@@ -380,6 +427,7 @@ router.post("/posts", async (req: Request, res: Response) => {
       tags,
       postType = "discussion",
       trackId,
+      location,
     } = req.body;
 
     if (!appUserId) {
@@ -415,11 +463,18 @@ router.post("/posts", async (req: Request, res: Response) => {
     }
 
     const authorId = await getSocialProfileId(Number(appUserId));
+    const postLocation = await resolveLocation(
+      (text, values) => pool.query(text, values),
+      location && typeof location === "object" ? location : null,
+    );
     const newPost = await db
       .insert(socialPosts)
       .values({
         authorId: Number(authorId),
         content,
+        countryCode: postLocation?.countryCode ?? null,
+        cityId: postLocation?.cityId ?? null,
+        neighbourhoodId: postLocation?.neighbourhoodId ?? null,
         imageUrls,
         videoUrl: videoUrl || null,
         allowMediaDownload: Boolean(allowMediaDownload),
