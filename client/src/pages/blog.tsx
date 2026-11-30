@@ -17,6 +17,9 @@ import BackLink from "@/components/BackLink";
 import { navigateBackSafely } from "@/lib/safe-navigation";
 import AdBanner from "@/components/AdBanner";
 import { useSocialFeed } from "@/hooks/use-social-feed";
+import { useFeedLocation } from "@/hooks/use-feed-location";
+import FeedLocationBar from "@/components/community/FeedLocationBar";
+import { FeedActivity, FeedTrends } from "@/components/community/FeedSidebar";
 import { authenticatedFetch } from "@/lib/auth";
 import { toast } from "@/hooks/use-toast";
 import { isContentNavPath } from "@/components/ContentNav";
@@ -112,6 +115,8 @@ export default function BlogPage() {
     return () => window.clearTimeout(t);
   }, [search]);
 
+  const feedLocation = useFeedLocation();
+
   // Real API data via useSocialFeed hook
   const {
     posts: feedPosts,
@@ -121,13 +126,20 @@ export default function BlogPage() {
     createPost: apiCreatePost,
     likePost,
     unlikePost,
+    setPage: setFeedPage,
   } = useSocialFeed(
     1,
     10,
     sortBy,
     typeFilter === "all" || typeFilter === "saved" ? undefined : typeFilter,
     debouncedSearch || undefined,
+    feedLocation.filter,
   );
+
+  // A new place starts again from the first page of results.
+  useEffect(() => {
+    setFeedPage(1);
+  }, [feedLocation.filter, setFeedPage]);
 
   const [posts, setPosts] = useState<any[]>([]);
   const [likedPosts, setLikedPosts] = useState<number[]>([]);
@@ -431,6 +443,7 @@ export default function BlogPage() {
       videoUrl: postData.videoUrl,
       allowMediaDownload: postData.allowMediaDownload,
       tags: postData.tags,
+      location: feedLocation.postLocation,
     });
     setIsCreatePostOpen(false);
   };
@@ -523,6 +536,13 @@ export default function BlogPage() {
                 Post
               </button>
             </div>
+
+            <FeedLocationBar
+              location={feedLocation.location}
+              scope={feedLocation.scope}
+              onLocationChange={feedLocation.setLocation}
+              onScopeChange={feedLocation.setScope}
+            />
 
             <CommunityStrip />
 
@@ -638,6 +658,9 @@ export default function BlogPage() {
                 engagementScore: Number(post.engagementScore || 0),
                 isTrending: post.isTrending,
                 tags: post.tags,
+                location: [post.location?.neighbourhood, post.location?.city]
+                  .filter(Boolean)
+                  .join(", ") || undefined,
               };
               return (
                 <motion.div
@@ -689,40 +712,16 @@ export default function BlogPage() {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            {/* Trending Topics */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 p-4 shadow-sm backdrop-blur-sm transition-colors"
-            >
-              <h3 className="mb-3 text-lg font-semibold text-slate-800 dark:text-slate-100">
-                Trends
-              </h3>
-              <div className="space-y-2">
-                {[
-                  { tag: "#RealTimeAnalytics", posts: "2.3K" },
-                  { tag: "#DataDriven", posts: "1.8K" },
-                  { tag: "#BusinessIntelligence", posts: "1.5K" },
-                  { tag: "#SmallBizGrowth", posts: "987" },
-                ].map((trend, idx) => (
-                  <motion.button
-                    key={trend.tag}
-                    whileHover={{ x: 4 }}
-                    className="w-full rounded-lg p-2 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-cyan-700 dark:text-cyan-400">
-                        {trend.tag}
-                      </span>
-                      <span className="text-xs text-slate-700 dark:text-slate-400">
-                        {trend.posts}
-                      </span>
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
+            <FeedTrends
+              filter={feedLocation.filter}
+              label={feedLocation.label}
+              onSelectTag={setSearch}
+            />
+
+            <FeedActivity
+              filter={feedLocation.filter}
+              label={feedLocation.label}
+            />
 
             {/* FAQ Section */}
             <motion.div

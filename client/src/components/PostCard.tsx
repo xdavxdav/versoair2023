@@ -11,6 +11,7 @@ import {
   Pencil,
   Trash2,
   Bookmark,
+  MapPin,
 } from "lucide-react";
 
 interface Post {
@@ -34,6 +35,7 @@ interface Post {
   engagementScore?: number;
   isTrending?: boolean;
   tags?: string[];
+  location?: string;
 }
 
 interface PostComment {
@@ -467,6 +469,13 @@ const PostCard: React.FC<PostCardProps> = ({
         >
           Download media
         </a>
+      )}
+
+      {post.location && (
+        <p className="mb-3 inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+          <MapPin className="h-3 w-3" />
+          {post.location}
+        </p>
       )}
 
       {post.tags && post.tags.length > 0 && (

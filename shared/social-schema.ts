@@ -13,6 +13,7 @@ import {
   jsonb,
   uniqueIndex,
   index,
+  varchar,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -105,6 +106,10 @@ export const socialPosts = pgTable(
     metadata: jsonb("metadata"), // Additional data, analytics, A/B test flags
     // Attached music track — makes any post an instantly-playable music share
     trackId: integer("track_id"),
+    // Where the post was made; drives the location-filtered feed and trends
+    countryCode: varchar("country_code", { length: 2 }),
+    cityId: integer("city_id"),
+    neighbourhoodId: integer("neighbourhood_id"),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
     deletedAt: timestamp("deleted_at"), // Soft delete
