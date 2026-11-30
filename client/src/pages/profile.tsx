@@ -105,6 +105,7 @@ export default function ProfilePage() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
@@ -439,6 +440,7 @@ export default function ProfilePage() {
     !avatarFailed ? (profile?.avatarUrl || user.avatarUrl || user.avatar || null) : null;
   const coverImageUrl =
     !coverFailed ? (profile?.coverImageUrl || user.coverImageUrl || null) : null;
+  const galleryImages = [coverImageUrl, avatarUrl].filter((u): u is string => !!u);
 
   return (
     <div className="max-w-4xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-5">
@@ -507,16 +509,77 @@ export default function ProfilePage() {
         </div>
       )}
 
+      {galleryIndex !== null && galleryImages[galleryIndex] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4"
+          onClick={() => setGalleryIndex(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setGalleryIndex(null);
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Close gallery"
+            autoFocus
+            onClick={() => setGalleryIndex(null)}
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {galleryImages.length > 1 && (
+            <button
+              type="button"
+              aria-label="Previous photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                setGalleryIndex((galleryIndex - 1 + galleryImages.length) % galleryImages.length);
+              }}
+              className="absolute left-3 rounded-full bg-white/15 px-3 py-2 text-xl text-white hover:bg-white/25"
+            >
+              ‹
+            </button>
+          )}
+          <img
+            src={galleryImages[galleryIndex]}
+            alt="Profile gallery"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain"
+          />
+          {galleryImages.length > 1 && (
+            <button
+              type="button"
+              aria-label="Next photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                setGalleryIndex((galleryIndex + 1) % galleryImages.length);
+              }}
+              className="absolute right-3 rounded-full bg-white/15 px-3 py-2 text-xl text-white hover:bg-white/25"
+            >
+              ›
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── Profile Hero Card ── */}
       <section className="rounded-3xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
         <div className="relative h-40 sm:h-52 md:h-60 bg-gradient-to-br from-stone-900 via-amber-950 to-slate-900 overflow-hidden">
           {coverImageUrl ? (
-            <img
-              src={coverImageUrl}
-              alt={`${displayName} cover`}
-              onError={() => setCoverFailed(true)}
-              className="h-full w-full object-cover"
-            />
+            <button
+              type="button"
+              onClick={() => setGalleryIndex(galleryImages.indexOf(coverImageUrl))}
+              aria-label="Open cover photo"
+              className="h-full w-full cursor-zoom-in"
+            >
+              <img
+                src={coverImageUrl}
+                alt={`${displayName} cover`}
+                onError={() => setCoverFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            </button>
           ) : (
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_30%,rgba(217,119,6,0.35),transparent_55%),radial-gradient(circle_at_80%_75%,rgba(14,116,144,0.22),transparent_50%)]" />
           )}
@@ -555,7 +618,17 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
             <div className="relative inline-flex items-end gap-3 -mt-12 sm:-mt-16">
               <div
-                className="relative h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-white dark:border-slate-900 bg-gradient-to-br from-amber-600 to-amber-800 shadow-md overflow-hidden flex items-center justify-center text-white text-2xl sm:text-3xl font-extrabold shrink-0 notranslate"
+                role={avatarUrl ? "button" : undefined}
+                tabIndex={avatarUrl ? 0 : undefined}
+                aria-label={avatarUrl ? "Open profile photo" : undefined}
+                onClick={() => avatarUrl && setGalleryIndex(galleryImages.indexOf(avatarUrl))}
+                onKeyDown={(e) => {
+                  if (avatarUrl && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    setGalleryIndex(galleryImages.indexOf(avatarUrl));
+                  }
+                }}
+                className={`relative h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-white dark:border-slate-900 bg-gradient-to-br from-amber-600 to-amber-800 shadow-md overflow-hidden flex items-center justify-center text-white text-2xl sm:text-3xl font-extrabold shrink-0 notranslate ${avatarUrl ? "cursor-zoom-in" : ""}`}
                 translate="no"
               >
                 {avatarUrl ? (

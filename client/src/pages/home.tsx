@@ -1955,7 +1955,7 @@ export default function Home() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#f3efe9] text-slate-900">
+    <div className="relative flex min-h-screen w-full max-w-full min-w-0 flex-col overflow-x-hidden [&_img]:max-w-full [&_section]:min-w-0 bg-[#f3efe9] text-slate-900">
       <SeoHead
         title="VersoAir | Business Directory & Advertising Platform"
         description="Verso Air Inc. is launching a digital platform for business visibility and creative projects, starting in Ontario with the ambition to grow worldwide. Directory listings and metrics will be published once verified."
