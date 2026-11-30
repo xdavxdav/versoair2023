@@ -1986,7 +1986,7 @@ export default function Home() {
             src="/Logo-page-v2.png"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 mix-blend-multiply"
+            className="pointer-events-none absolute inset-0 h-full w-full object-contain object-center p-6 sm:p-10 opacity-50 mix-blend-multiply"
           />
         )}
 
