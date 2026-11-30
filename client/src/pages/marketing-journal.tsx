@@ -35,7 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { SeoHead } from "@/components/seo/SeoHead";
 
-const LOGO_URL = "https://i.ibb.co/d0PtnHS2/Adobe-Express-file.png";
+const LOGO_URL = "/Logo-page.png";
 
 const CATEGORIES = [
   "Commerce",

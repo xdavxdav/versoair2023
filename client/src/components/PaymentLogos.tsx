@@ -188,16 +188,16 @@ export function WalletLogo({ className = "", size = 32 }: LogoProps) {
       }}
     >
       <img
-        src="https://i.ibb.co/8DL5vH7M/v-logo-extracted.png"
+        src="/Logo-page.png"
         alt="VersoAir Wallet"
         width={imgSize}
         height={imgSize}
-        className="object-contain brightness-150 contrast-110 drop-shadow-[0_0_6px_rgba(168,85,247,0.7)]"
+        className="object-contain drop-shadow-[0_0_6px_rgba(168,85,247,0.7)]"
         style={{
           width: imgSize,
           height: imgSize,
           filter:
-            "brightness(1.5) contrast(1.1) drop-shadow(0 0 6px rgba(168,85,247,0.7))",
+            "drop-shadow(0 0 6px rgba(168,85,247,0.7))",
         }}
         onError={(e) => {
           const el = e.currentTarget;

@@ -47,12 +47,12 @@ export function AuthSplash({
       <div className="relative flex flex-col items-center gap-4">
         {/* Logo */}
         <motion.img
-          src="https://i.ibb.co/8DL5vH7M/v-logo-extracted.png"
+          src="/Logo-page.png"
           alt="VersoAir"
           className="w-16 h-16 object-contain"
           style={{
             filter:
-              "brightness(1.3) saturate(1.2) drop-shadow(0 0 20px rgba(168,85,247,0.8))",
+              "drop-shadow(0 0 20px rgba(168,85,247,0.8))",
           }}
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}

@@ -24,7 +24,6 @@ import {
 import { Button } from "./button";
 import AnimatedKeyboardText from "@/components/AnimatedKeyboardText";
 import { useState, useEffect, useRef } from "react";
-import Logo from "../attached_assets/logo.png";
 import { useSubscription } from "@/hooks/use-subscription";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { LogoutDropdown } from "@/components/ui/logout-dropdown";
@@ -249,11 +248,10 @@ export default function Navbar({
               "
               />
               <img
-                src="https://i.ibb.co/d0PtnHS2/Adobe-Express-file.png"
+                src="/Logo-page.png"
                 alt="Verso Air Logo"
                 className="
                   relative h-14 md:h-16 xl:h-20 w-auto
-                  brightness-0 dark:invert
                   transition-all duration-500
                   group-hover:brightness-110
                   group-hover:scale-110
