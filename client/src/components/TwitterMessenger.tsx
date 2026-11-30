@@ -220,7 +220,7 @@ export function MessagesPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-[#f6f3ee] dark:bg-slate-950 text-white">
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-1 sm:border-x sm:border-white/[0.08] bg-slate-950 shadow-sm">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-1 sm:border-x sm:border-white/[0.08] bg-slate-950 shadow-sm">
         <div className="flex h-full min-h-0 w-full flex-1">
           <TwitterMessenger
             open={true}
@@ -310,6 +310,14 @@ export function TwitterMessenger({
   const [composerError, setComposerError] = useState<InboxFailure | null>(null);
   const [search, setSearch] = useState("");
   const [msgText, setMsgText] = useState("");
+
+  // Grow the composer with its content (up to ~8 lines) so text is never clipped.
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [msgText, selectedConv?.id]);
   const [sending, setSending] = useState(false);
   const [aiReplying, setAiReplying] = useState(false);
   const [portalFilter, setPortalFilter] = useState<"all" | PortalKey>("all");
@@ -327,6 +335,7 @@ export function TwitterMessenger({
   const [startingConvoId, setStartingConvoId] = useState<number | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const reducedMotion = useReducedMotion();
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const sendingRef = useRef(false);
@@ -1227,6 +1236,7 @@ export function TwitterMessenger({
                   }`}
                 >
                   <textarea
+                    ref={composerRef}
                     value={msgText}
                     onChange={(e) => setMsgText(e.target.value)}
                     onKeyDown={(e) => {
@@ -1237,7 +1247,7 @@ export function TwitterMessenger({
                     }}
                     placeholder="Write a message…"
                     rows={1}
-                    className="max-h-32 flex-1 resize-none bg-transparent py-1 text-[16px] text-white placeholder:text-white/45 focus:outline-none [touch-action:manipulation]"
+                    className="max-h-[200px] flex-1 resize-none bg-transparent py-1 leading-6 text-[16px] text-white placeholder:text-white/45 focus:outline-none [touch-action:manipulation]"
                     style={{ minHeight: "26px" }}
                   />
                 </div>
