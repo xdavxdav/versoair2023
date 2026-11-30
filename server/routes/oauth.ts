@@ -5,6 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import * as schema from "@shared/schema";
 import { asyncHandler } from "../middleware/asyncHandler";
+import { createOAuthState, verifyOAuthState } from "../utils/oauth-state";
 import {
   getEnabledSignInProviders,
   SIGN_IN_PROVIDERS,
@@ -179,26 +180,6 @@ router.get(
   }),
 );
 
-// ─── State management (CSRF protection for OAuth) ─────────────────────────────
-
-const pendingOAuthStates = new Map<
-  string,
-  { provider: string; redirect?: string; createdAt: number }
->();
-
-// Clean up expired states every 10 minutes
-setInterval(
-  () => {
-    const now = Date.now();
-    for (const [key, val] of pendingOAuthStates.entries()) {
-      if (now - val.createdAt > 10 * 60 * 1000) {
-        pendingOAuthStates.delete(key);
-      }
-    }
-  },
-  10 * 60 * 1000,
-);
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // ROUTE: GET /auth/oauth/:provider
 // Initiate OAuth flow — redirects user to provider's consent screen
@@ -231,12 +212,10 @@ router.get(
       return;
     }
 
-    // Generate CSRF state token
-    const state = crypto.randomBytes(32).toString("hex");
-    pendingOAuthStates.set(state, {
+    // Signed, self-contained state: valid on any instance and across restarts.
+    const state = createOAuthState(getJwtSecret(), {
       provider,
       redirect: getSafeRedirect(redirect),
-      createdAt: Date.now(),
     });
 
     // Build authorization URL
@@ -284,13 +263,12 @@ async function handleOAuthCallback(req: Request, res: Response) {
     return;
   }
 
-  // Validate CSRF state
-  const pendingState = pendingOAuthStates.get(state);
-  if (!pendingState || pendingState.provider !== provider) {
+  // Validate the signed state (integrity, provider and age)
+  const pendingState = verifyOAuthState(getJwtSecret(), state, provider);
+  if (!pendingState) {
     res.redirect(`${appUrl}/auth/signin?mode=login&error=invalid_oauth_state`);
     return;
   }
-  pendingOAuthStates.delete(state);
 
   const config = getProviderConfig(provider);
   if (!config || !isSignInProviderEnabled(provider)) {

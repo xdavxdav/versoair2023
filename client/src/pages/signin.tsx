@@ -31,6 +31,7 @@ import { useAuthContext, type AuthUser } from "@/contexts/AuthContext";
 import { useSkipAuthPageWhenSignedIn } from "@/hooks/useSkipAuthPageWhenSignedIn";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { getAuthToken } from "@/lib/auth";
+import { describeOAuthError } from "@/lib/oauth-error-message";
 import { getSignupResumePath } from "@/lib/signup-resume";
 import {
   getSafeReturnPath,
@@ -550,7 +551,7 @@ export default function SignIn() {
   useEffect(() => {
     const oauthError = getQueryParam("error");
     if (oauthError) {
-      setLoginError(decodeURIComponent(oauthError).replace(/_/g, " "));
+      setLoginError(describeOAuthError(decodeURIComponent(oauthError)));
       // Clean the URL
       const url = new URL(window.location.href);
       url.searchParams.delete("error");
