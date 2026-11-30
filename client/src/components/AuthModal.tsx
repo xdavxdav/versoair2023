@@ -31,29 +31,43 @@ interface VerificationPendingState {
   message?: string;
 }
 
+const SSO_PROVIDERS = [
+  { id: "google", label: "Google", className: "bg-white text-slate-900 hover:bg-slate-100" },
+  { id: "microsoft", label: "Microsoft", className: "bg-[#2f2f2f] text-white hover:bg-[#1f1f1f]" },
+  { id: "linkedin", label: "LinkedIn", className: "bg-[#0077b5] text-white hover:bg-[#006097]" },
+] as const;
+
 function BlogSsoButtons() {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [enabled, setEnabled] = useState<string[] | null>(null);
 
-  const handleSso = async (provider: string) => {
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/auth/oauth/providers")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("providers"))))
+      .then((data) => {
+        if (!cancelled) setEnabled(Array.isArray(data.providers) ? data.providers : []);
+      })
+      .catch(() => {
+        if (!cancelled) setEnabled(["google", "microsoft", "linkedin"]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSso = (provider: string) => {
     setLoading(provider);
     setError("");
-    try {
-      const res = await fetch(`/auth/oauth/${provider}?redirect=/blog`, {
-        redirect: "manual",
-      });
-      if (res.status === 501) {
-        const data = await res.json();
-        setError(data.message || `${provider} sign-in is not yet configured.`);
-        setLoading(null);
-        return;
-      }
-      window.location.href = `/auth/oauth/${provider}?redirect=/blog`;
-    } catch {
-      setError(`Failed to connect to ${provider}. Try again.`);
-      setLoading(null);
-    }
+    const redirect = encodeURIComponent(
+      window.location.pathname + window.location.search,
+    );
+    window.location.href = `/auth/oauth/${provider}?redirect=${redirect}`;
   };
+
+  const visible = SSO_PROVIDERS.filter((p) => enabled?.includes(p.id));
+  if (visible.length === 0) return null;
 
   return (
     <div>
@@ -61,44 +75,18 @@ function BlogSsoButtons() {
         <p className="text-red-400 text-xs text-center mb-2">{error}</p>
       )}
       <div className="grid grid-cols-1 gap-2">
-        {/* LinkedIn */}
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => handleSso("linkedin")}
-          disabled={!!loading}
-          className="flex items-center justify-center gap-2.5 px-4 py-2.5 bg-gradient-to-r from-[#0077b5] to-[#006097] hover:from-[#006097] hover:to-[#004d7a] border border-white/10 rounded-lg text-white transition-all text-sm font-handstyle font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading === "linkedin" ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-            </svg>
-          )}
-          Continue with LinkedIn
-        </motion.button>
-
-        {/* Glassdoor */}
-        <motion.button
-          hidden
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => handleSso("glassdoor")}
-          disabled={!!loading}
-          className="flex items-center justify-center gap-2.5 px-4 py-2.5 bg-gradient-to-r from-[#0caa41] to-[#0a8f36] hover:from-[#0a8f36] hover:to-[#08752c] border border-white/10 rounded-lg text-white transition-all text-sm font-handstyle font-medium shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading === "glassdoor" ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16.09 3H7.91A1.91 1.91 0 006 4.91h10.18A1.91 1.91 0 0018 4.91 1.91 1.91 0 0016.09 3zM18 19.09A1.91 1.91 0 0016.09 21H7.91A1.91 1.91 0 006 19.09H18zM18 6.82H6v10.36h12V6.82z" />
-            </svg>
-          )}
-          Continue with Glassdoor
-        </motion.button>
+        {visible.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => handleSso(p.id)}
+            disabled={!!loading}
+            className={`flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg border border-white/10 text-sm font-handstyle font-medium shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed ${p.className}`}
+          >
+            {loading === p.id && <Loader2 className="w-5 h-5 animate-spin" />}
+            Continue with {p.label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -412,18 +400,14 @@ export default function AuthModal({
                   </motion.button>
 
                   {/* Divider + Social Login — Professional Network SSO */}
-                  {showProfessionalSSO && (
-                    <>
-                      <div className="flex items-center gap-3 my-4">
-                        <div className="flex-1 h-px bg-white/10" />
-                        <span className="text-xs text-slate-500 font-handstyle">
-                          or continue with
-                        </span>
-                        <div className="flex-1 h-px bg-white/10" />
-                      </div>
-                      <BlogSsoButtons />
-                    </>
-                  )}
+                  <div className="flex items-center gap-3 my-4">
+                    <div className="flex-1 h-px bg-white/10" />
+                    <span className="text-xs text-slate-500 font-handstyle">
+                      or continue with
+                    </span>
+                    <div className="flex-1 h-px bg-white/10" />
+                  </div>
+                  <BlogSsoButtons />
 
                   {/* Terms */}
                   <p className="text-xs text-slate-500 text-center font-handstyle">
