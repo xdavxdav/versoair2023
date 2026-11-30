@@ -3485,6 +3485,7 @@ const communityRegisterSchema = z.object({
 const communityLoginSchema = z.object({
   email: z.string().email("Invalid email format"),
   password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().optional(),
 });
 
 /**
@@ -3601,7 +3602,7 @@ router.post(
       return;
     }
 
-    const { email, password } = parsed.data;
+    const { email, password, rememberMe } = parsed.data;
 
     const [user] = await db
       .select()
@@ -3676,10 +3677,10 @@ router.post(
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role || "user" },
       getJwtSecret(),
-      { expiresIn: JWT_EXPIRES_IN },
+      { expiresIn: rememberMe ? "30d" : JWT_EXPIRES_IN },
     );
 
-    setAuthCookie(res, token);
+    setAuthCookie(res, token, rememberMe);
     await createSession(user.id, token, req, { revokeOthers: true });
 
     // Compute capabilities for unified portal access

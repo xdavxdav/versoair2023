@@ -140,6 +140,7 @@ export default function BlogPage() {
     identifier: string,
     password: string,
     isSignUp: boolean,
+    rememberMe = false,
   ) => {
     setIsAuthLoading(true);
     setAuthError("");
@@ -148,6 +149,9 @@ export default function BlogPage() {
         ? "/auth/community/register"
         : "/auth/community/login";
       const body: Record<string, any> = { email: identifier, password };
+      if (!isSignUp) {
+        body.rememberMe = rememberMe;
+      }
       if (isSignUp) {
         body.displayName =
           identifier.split("@")[0].charAt(0).toUpperCase() +
