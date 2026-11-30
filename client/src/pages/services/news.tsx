@@ -41,8 +41,8 @@ export default function News() {
             animate="visible"
           >
             <img
-              src="https://i.ibb.co/1YMdZf9H/LOGO-01.jpg"
-              alt="LOGO-01"
+              src="/Logo-page.png"
+              alt="Verso Air"
               className="w-[200px] mx-auto md:mx-0 rounded-xl mb-6 shadow-lg"
             />
 

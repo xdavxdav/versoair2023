@@ -47,7 +47,7 @@ export default function LoadingEagle({
       {isStatic ? (
         /* ── Static logo — instant, zero animation cost ── */
         <img
-          src="/33826.svg"
+          src="/Logo-page.png"
           alt="Verso Air"
           className="w-full h-full object-contain"
           style={{ filter: "drop-shadow(0 0 12px rgba(191,131,28,0.5))" }}
@@ -58,7 +58,7 @@ export default function LoadingEagle({
         <div className="eagle-pierce" key={animKey}>
           <div className="eagle-glow-ring" />
           <img
-            src="/33826.svg"
+            src="/Logo-page.png"
             alt="Verso Air"
             className="w-full h-full object-contain drop-shadow-2xl relative z-10"
             style={{ filter: "drop-shadow(0 0 16px rgba(191,131,28,0.6))" }}
