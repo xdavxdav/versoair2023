@@ -252,6 +252,7 @@ export default function Navbar({
                 alt="Verso Air Logo"
                 className="
                   relative h-14 md:h-16 xl:h-20 w-auto
+                  brightness-0 dark:invert
                   transition-all duration-500
                   group-hover:brightness-110
                   group-hover:scale-110
