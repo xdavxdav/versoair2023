@@ -11,7 +11,7 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   MessageCircle,
@@ -1016,9 +1016,20 @@ export function TwitterMessenger({
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-white">
-                  {selectedConv.participantName}
-                </p>
+                {/^\d+$/.test(String(selectedConv.participantId ?? "")) ? (
+                  <Link
+                    href={`/user/${selectedConv.participantId}`}
+                    className="block min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded"
+                  >
+                    <p className="truncate text-[15px] font-bold text-white underline-offset-2 hover:underline">
+                      {selectedConv.participantName}
+                    </p>
+                  </Link>
+                ) : (
+                  <p className="truncate text-[15px] font-bold text-white">
+                    {selectedConv.participantName}
+                  </p>
+                )}
                 <p
                   className={`flex items-center gap-1 text-[11px] ${theme?.text || "text-white/30"}`}
                 >
