@@ -12,7 +12,7 @@ type SeoHeadProps = {
 };
 
 const SITE_URL = "https://www.versoair.com";
-const DEFAULT_IMAGE = "/Logo-page.png";
+const DEFAULT_IMAGE = "/Logo-page-v2.png";
 
 function toAbsoluteUrl(urlOrPath: string): string {
   if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;

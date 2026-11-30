@@ -9,13 +9,13 @@
   "categories": ["music", "entertainment", "games"],
   "icons": [
     {
-      "src": "/Logo-page.png",
+      "src": "/Logo-page-v2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Logo-page.png",
+      "src": "/Logo-page-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

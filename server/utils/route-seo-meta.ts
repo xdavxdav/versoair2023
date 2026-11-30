@@ -5,7 +5,7 @@
 import { generateOrganizationJsonLd } from "../services/json-ld-generator";
 
 const SITE_ORIGIN = "https://www.versoair.com";
-const DEFAULT_IMAGE = "/Logo-page.png";
+const DEFAULT_IMAGE = "/Logo-page-v2.png";
 
 type RouteMeta = { title: string; description: string };
 

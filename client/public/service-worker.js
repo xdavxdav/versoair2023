@@ -1,5 +1,5 @@
 // Service Worker pour Verso Air & Musical Universe App Shell
-const CACHE_NAME = "versoair-v3";
+const CACHE_NAME = "versoair-v4";
 const STATIC_ASSETS = [
   "/",
   "/music",
@@ -9,7 +9,7 @@ const STATIC_ASSETS = [
   "/manifest.json",
   "/icon-192.png",
   "/icon-512.png",
-  "/Logo-page.png",
+  "/Logo-page-v2.png",
 ];
 
 self.addEventListener("install", (event) => {

@@ -1970,7 +1970,7 @@ export default function Home() {
             muted
             loop
             playsInline
-            poster="/Logo-page.png"
+            poster="/Logo-page-v2.png"
             aria-hidden="true"
           >
             <source
@@ -1983,7 +1983,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(245,158,11,0.22),transparent_38%),linear-gradient(135deg,rgba(15,23,42,0.12),rgba(15,23,42,0.7))]" />
         {!isAuthenticated && (
           <img
-            src="/Logo-page.png"
+            src="/Logo-page-v2.png"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 mix-blend-multiply"

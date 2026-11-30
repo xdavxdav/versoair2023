@@ -73,7 +73,7 @@ export default function ScrollableNavbar({
             >
               <div className="absolute -inset-1 bg-gradient-to-r from-cyan-400 via-blue-400 to-cyan-400 rounded-lg blur-md opacity-0 group-hover:opacity-60 transition-all duration-300" />
               <img
-                src="/Logo-page.png"
+                src="/Logo-page-v2.png"
                 alt="Verso"
                 className="relative h-10 w-auto transition-all duration-300 filter group-hover:brightness-125 group-hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]"
               />

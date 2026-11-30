@@ -151,7 +151,7 @@ function businessFallbackHtml(business: BusinessSeoRecord): string {
 export function injectBusinessRouteSeoMeta(html: string, business: BusinessSeoRecord): string {
   const origin = getSiteOrigin();
   const canonical = `${origin}/business/${business.id}`;
-  const image = `${origin}/Logo-page.png`;
+  const image = `${origin}/Logo-page-v2.png`;
   const title = business.name ? `${business.name} | VersoAir` : "Business Profile | VersoAir";
   const description = descriptionFor(business);
   const jsonLd = localBusinessJsonLd(business, canonical);
@@ -178,7 +178,7 @@ export function injectBusinessNotFoundSeoMeta(html: string): string {
   const title = "Business Not Found | VersoAir";
   const description =
     "The requested business profile is unavailable or no longer listed on VersoAir.";
-  const image = `${getSiteOrigin()}/Logo-page.png`;
+  const image = `${getSiteOrigin()}/Logo-page-v2.png`;
 
   return withHead(html, title, [
     `<meta name="description" content="${escapeHtml(description)}" data-rh="true">`,

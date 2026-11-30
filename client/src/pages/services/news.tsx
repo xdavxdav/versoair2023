@@ -41,7 +41,7 @@ export default function News() {
             animate="visible"
           >
             <img
-              src="/Logo-page.png"
+              src="/Logo-page-v2.png"
               alt="Verso Air"
               className="w-[200px] mx-auto md:mx-0 rounded-xl mb-6 shadow-lg"
             />

@@ -47,7 +47,7 @@ export function AuthSplash({
       <div className="relative flex flex-col items-center gap-4">
         {/* Logo */}
         <motion.img
-          src="/Logo-page.png"
+          src="/Logo-page-v2.png"
           alt="VersoAir"
           className="w-16 h-16 object-contain"
           style={{

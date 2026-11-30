@@ -248,7 +248,7 @@ export default function Navbar({
               "
               />
               <img
-                src="/Logo-page.png"
+                src="/Logo-page-v2.png"
                 alt="Verso Air Logo"
                 className="
                   relative h-14 md:h-16 xl:h-20 w-auto

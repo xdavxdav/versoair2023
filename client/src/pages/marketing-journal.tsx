@@ -35,7 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { SeoHead } from "@/components/seo/SeoHead";
 
-const LOGO_URL = "/Logo-page.png";
+const LOGO_URL = "/Logo-page-v2.png";
 
 const CATEGORIES = [
   "Commerce",

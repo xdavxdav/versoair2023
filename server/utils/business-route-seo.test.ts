@@ -53,7 +53,7 @@ test("renders crawlable metadata and LocalBusiness JSON-LD for a public business
   );
   assert.ok(
     html.includes(
-      '<meta property="og:image" content="https://www.versoair.com/Logo-page.png" data-rh="true">',
+      '<meta property="og:image" content="https://www.versoair.com/Logo-page-v2.png" data-rh="true">',
     ),
   );
   assert.deepEqual(parseJsonLd(html), {

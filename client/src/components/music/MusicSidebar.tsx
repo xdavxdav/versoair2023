@@ -216,7 +216,7 @@ function LogoWithHoldToHome({
         <div className="relative w-10 h-10">
           <div className="absolute inset-[-4px] rounded-xl bg-gradient-to-br from-purple-500 via-fuchsia-500 to-pink-500 opacity-40 group-hover:opacity-70 blur-lg transition-opacity" />
           <img
-            src="/Logo-page.png"
+            src="/Logo-page-v2.png"
             alt="VersoAir"
             className="relative w-10 h-10 object-contain group-hover:scale-110 transition-transform duration-200"
             style={{

@@ -210,7 +210,7 @@ export function MusicNavbar() {
                 <div className="absolute inset-[-4px] rounded-xl bg-gradient-to-br from-purple-500 via-fuchsia-500 to-pink-500 opacity-40 group-hover:opacity-70 blur-lg transition-opacity" />
                 {/* Eagle logo image with fallback */}
                 <img
-                  src="/Logo-page.png"
+                  src="/Logo-page-v2.png"
                   alt="VersoAir"
                   className="relative w-8 h-8 sm:w-10 sm:h-10 object-contain group-hover:scale-110 transition-transform duration-200"
                   style={{

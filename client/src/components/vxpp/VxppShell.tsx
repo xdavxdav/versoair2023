@@ -366,7 +366,7 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
               translate="no"
             >
               <img
-                src="/Logo-page.png"
+                src="/Logo-page-v2.png"
                 alt="Verso Air"
                 className="h-full w-full object-contain"
               />
@@ -548,7 +548,7 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
               translate="no"
             >
               <img
-                src="/Logo-page.png"
+                src="/Logo-page-v2.png"
                 alt="Verso Air"
                 className="h-full w-full object-contain"
               />
@@ -630,7 +630,7 @@ export default function VxppShell({ children, fullBleed = false }: VxppShellProp
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white dark:bg-slate-800 border border-stone-200 dark:border-slate-700 p-0.5 shadow-sm shrink-0 overflow-hidden notranslate" translate="no">
                   <img
-                    src="/Logo-page.png"
+                    src="/Logo-page-v2.png"
                     alt="Verso Air"
                     className="h-full w-full object-contain"
                   />

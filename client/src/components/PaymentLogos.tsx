@@ -188,7 +188,7 @@ export function WalletLogo({ className = "", size = 32 }: LogoProps) {
       }}
     >
       <img
-        src="/Logo-page.png"
+        src="/Logo-page-v2.png"
         alt="VersoAir Wallet"
         width={imgSize}
         height={imgSize}

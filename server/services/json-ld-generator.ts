@@ -110,7 +110,7 @@ export function generateOrganizationJsonLd(): object {
     name: "VERSO AIR INC.",
     alternateName: "VERSO AIR™",
     url: siteOrigin,
-    logo: `${siteOrigin}/Logo-page.png`,
+    logo: `${siteOrigin}/Logo-page-v2.png`,
     description:
       "VERSO AIR INC. is an Ontario corporation launching a digital platform for business visibility and directory discovery, starting in Ontario with the ambition to grow worldwide. Services and listings are introduced as they become available and verified.",
     sameAs: FOOTER_SOCIAL_LINKS.map(({ href }) => href),

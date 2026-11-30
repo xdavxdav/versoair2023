@@ -114,8 +114,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/Logo-page.png",
-      badge: "/Logo-page.png",
+      icon: "/Logo-page-v2.png",
+      badge: "/Logo-page-v2.png",
       data: { url: payload.url || "/" },
     }),
   );
