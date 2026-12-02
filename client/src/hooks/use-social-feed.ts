@@ -54,6 +54,7 @@ export const useSocialFeed = (
   postType?: string,
   search?: string,
   location?: LocationFilter,
+  feedScope: "all" | "following" = "all",
 ) => {
   const [page, setPage] = useState(initialPage);
   const queryClient = useQueryClient();
@@ -65,7 +66,7 @@ export const useSocialFeed = (
     isError,
     error,
   } = useQuery({
-    queryKey: ["socialFeed", page, limit, sort, postType, search, location],
+    queryKey: ["socialFeed", page, limit, sort, postType, search, location, feedScope],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
@@ -79,6 +80,13 @@ export const useSocialFeed = (
           params.set(k, v),
         );
       }
+      if (feedScope === "following") {
+        const response = await authenticatedFetch(
+          `/api/social/posts/following?${params.toString()}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch following feed");
+        return (await response.json()) as FeedResponse;
+      }
       const response = await fetch(`/api/social/posts?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to fetch feed");
       return (await response.json()) as FeedResponse;
@@ -87,14 +95,22 @@ export const useSocialFeed = (
     gcTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Like post mutation
+  // Like / react to post mutation
   const likePostMutation = useMutation({
-    mutationFn: async ({ postId }: { postId: number; userId?: number }) => {
+    mutationFn: async ({
+      postId,
+      reactionType = "like",
+    }: {
+      postId: number;
+      userId?: number;
+      reactionType?: string;
+    }) => {
       const response = await authenticatedFetch(
         `/api/social/posts/${postId}/like`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reactionType }),
         },
       );
       if (!response.ok) throw new Error("Failed to like post");

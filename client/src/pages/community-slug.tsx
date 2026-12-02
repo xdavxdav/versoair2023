@@ -45,6 +45,7 @@ export default function CommunitySlugPage({
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
   const [membershipBusy, setMembershipBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<"feed" | "about">("feed");
 
   const currentUserName = user
     ? user.displayName || user.name || user.username || user.email?.split("@")[0] || "Member"
@@ -223,15 +224,19 @@ export default function CommunitySlugPage({
           </div>
         ) : (
           <>
-            <section className="rounded-2xl border border-[#E6DFD6] dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <section className="overflow-hidden rounded-2xl border border-[#E6DFD6] dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
+              <div className="h-24 sm:h-32 bg-gradient-to-r from-[#B56535] via-amber-600 to-cyan-700" />
+              <div className="p-5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 -mt-10 sm:-mt-12">
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <CommunityAvatar
-                    emoji={community.emoji}
-                    name={community.name}
-                    size="lg"
-                  />
-                  <div className="min-w-0">
+                  <div className="rounded-2xl border-4 border-white dark:border-slate-900 bg-white dark:bg-slate-900 shadow-sm">
+                    <CommunityAvatar
+                      emoji={community.emoji}
+                      name={community.name}
+                      size="lg"
+                    />
+                  </div>
+                  <div className="min-w-0 pt-7 sm:pt-9">
                     <div className="flex flex-wrap items-center gap-2">
                       <h1
                         translate="no"
@@ -250,13 +255,7 @@ export default function CommunitySlugPage({
                       </p>
                     )}
 
-                    {community.description && (
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400 whitespace-pre-wrap">
-                        {community.description}
-                      </p>
-                    )}
-
-                    <div className="mt-3.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <div className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       <span>
                         <strong className="font-semibold text-[#1A202C] dark:text-slate-200">
                           {memberCount}
@@ -274,7 +273,7 @@ export default function CommunitySlugPage({
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="shrink-0 pt-2 sm:pt-9">
                   <JoinButton
                     isMember={isMember}
                     isPending={isPending}
@@ -282,6 +281,33 @@ export default function CommunitySlugPage({
                     onToggle={handleToggleMembership}
                   />
                 </div>
+              </div>
+
+              {/* Community Tabs: Feed | About */}
+              <div className="mt-5 pt-3 border-t border-[#EFE9E0] dark:border-slate-800 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("feed")}
+                  className={`rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                    activeTab === "feed"
+                      ? "bg-[#B56535] text-white"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-[#F7F4F0] dark:hover:bg-slate-800"
+                  }`}
+                >
+                  Feed
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("about")}
+                  className={`rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
+                    activeTab === "about"
+                      ? "bg-[#B56535] text-white"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-[#F7F4F0] dark:hover:bg-slate-800"
+                  }`}
+                >
+                  About
+                </button>
+              </div>
               </div>
             </section>
 
@@ -322,6 +348,33 @@ export default function CommunitySlugPage({
               </section>
             )}
 
+            {activeTab === "about" && (
+              <section className="rounded-2xl border border-[#E6DFD6] dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">
+                <h2 className="text-base font-bold text-[#1A202C] dark:text-slate-100">
+                  About this community
+                </h2>
+                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
+                  {community.description || community.tagline || "A Verso Air vxpp community."}
+                </p>
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#EFE9E0] dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+                  <div>
+                    <span className="block text-slate-400">Category</span>
+                    <span className="font-semibold text-[#1A202C] dark:text-slate-200">
+                      {community.category}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-slate-400">Members</span>
+                    <span className="font-semibold text-[#1A202C] dark:text-slate-200 tabular-nums">
+                      {memberCount}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {activeTab === "feed" && (
+              <>
             {user && isMember ? (
               <PostComposer
                 communityName={community.name}
@@ -406,6 +459,8 @@ export default function CommunitySlugPage({
                   );
                 })}
               </div>
+            )}
+              </>
             )}
           </>
         )}

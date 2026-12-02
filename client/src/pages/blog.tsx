@@ -3,11 +3,22 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, Filter, Search } from "lucide-react";
+import {
+  MessageCircle,
+  Filter,
+  Search,
+  Image as ImageIcon,
+  Briefcase,
+  Store,
+  Sparkles,
+  Users,
+  Bookmark,
+  User as UserIcon,
+} from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuthContext } from "@/contexts/AuthContext";
 import ScrollToTop from "@/components/ScrollToTop";
-import PostCard from "@/components/PostCard";
+import PostCard, { type ReactionType } from "@/components/PostCard";
 import CreatePostModal from "@/components/CreatePostModal";
 import GuestFeedPreview from "@/components/community/GuestFeedPreview";
 import CommunityStrip from "@/components/community/CommunityStrip";
@@ -83,6 +94,8 @@ export default function BlogPage() {
 
   // Blog state
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [composerDefaultType, setComposerDefaultType] = useState("discussion");
+  const [feedScope, setFeedScope] = useState<"all" | "following">("all");
   const [sortBy, setSortBy] = useState<"recent" | "trending">("recent");
   const [currentPath, setLocation] = useLocation();
 
@@ -134,6 +147,7 @@ export default function BlogPage() {
     typeFilter === "all" || typeFilter === "saved" ? undefined : typeFilter,
     debouncedSearch || undefined,
     feedLocation.filter,
+    feedScope,
   );
 
   // A new place starts again from the first page of results.
@@ -337,13 +351,17 @@ export default function BlogPage() {
     window.setTimeout(() => dismiss(), 2000);
   };
 
-  const handleComment = async (postId: number, content: string) => {
+  const handleComment = async (
+    postId: number,
+    content: string,
+    parentCommentId?: number,
+  ) => {
     const response = await authenticatedFetch(
       `/api/social/posts/${postId}/comments`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, parentCommentId }),
       },
     );
     if (!response.ok) throw new Error("Comment could not be posted");
@@ -430,12 +448,36 @@ export default function BlogPage() {
     }
   };
 
+  const handleRepost = async (targetPost: {
+    id: number;
+    author: { name: string };
+    content: string;
+    tags?: string[];
+  }) => {
+    const snippet = targetPost.content.slice(0, 220);
+    const repostContent = `Reposted from ${targetPost.author.name}:\n"${snippet}${targetPost.content.length > 220 ? "…" : ""}"`;
+    apiCreatePost({
+      content: repostContent,
+      tags: targetPost.tags,
+      postType: "discussion",
+      location: feedLocation.postLocation,
+    });
+    await authenticatedFetch(`/api/social/posts/${targetPost.id}/share`, {
+      method: "POST",
+    }).catch(() => {});
+    toast({
+      title: "Reposted to feed",
+      description: "Your followers can now see this post.",
+    });
+  };
+
   const handleCreatePost = (postData: {
     content: string;
     imageUrls?: string[];
     videoUrl?: string;
     allowMediaDownload?: boolean;
     tags?: string[];
+    postType?: string;
   }) => {
     apiCreatePost({
       content: postData.content,
@@ -443,6 +485,7 @@ export default function BlogPage() {
       videoUrl: postData.videoUrl,
       allowMediaDownload: postData.allowMediaDownload,
       tags: postData.tags,
+      postType: postData.postType,
       location: feedLocation.postLocation,
     });
     setIsCreatePostOpen(false);
@@ -501,39 +544,217 @@ export default function BlogPage() {
       <ScrollToTop />
 
       {/* Main Content */}
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Feed Column */}
-          <div className="space-y-5 lg:col-span-2">
-            {/* Quick Composer Bar */}
-            <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm flex items-center gap-3">
-              <Link
-                href="/profile"
-                className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-amber-600 to-amber-800 text-white text-xs font-bold flex items-center justify-center shrink-0"
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Identity & Quick-Links Rail (Desktop) */}
+          <aside className="hidden lg:block lg:col-span-3 space-y-4">
+            <div className="sticky top-20 space-y-4">
+              <div className="overflow-hidden rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+                <div className="h-16 bg-gradient-to-r from-amber-700 via-amber-600 to-cyan-700" />
+                <div className="px-4 pb-4">
+                  <div className="-mt-8 mb-3 flex items-end justify-between">
+                    <Link
+                      href="/profile"
+                      className="h-16 w-16 rounded-full overflow-hidden border-4 border-white dark:border-slate-900 bg-gradient-to-br from-amber-600 to-amber-800 text-white text-lg font-bold flex items-center justify-center shadow-sm"
+                    >
+                      {globalUser?.avatarUrl || globalUser?.avatar ? (
+                        <img
+                          src={(globalUser.avatarUrl || globalUser.avatar)!}
+                          alt={userName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        userName.slice(0, 2).toUpperCase()
+                      )}
+                    </Link>
+                  </div>
+                  <Link href="/profile" className="block group">
+                    <h2
+                      translate="no"
+                      className="notranslate text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors"
+                    >
+                      {userName}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {globalUser?.role ? `${globalUser.role} · ` : ""}Verso Air vxpp
+                    </p>
+                  </Link>
+                  <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800 space-y-2 text-xs">
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span>Following</span>
+                      <span className="font-semibold tabular-nums">{connectedUsers.length}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                      <span>Saved posts</span>
+                      <span className="font-semibold tabular-nums">{Object.keys(savedPosts).length}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <nav
+                aria-label="vxpp shortcuts"
+                className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-sm space-y-1"
               >
-                {globalUser?.avatarUrl || globalUser?.avatar ? (
-                  <img
-                    src={(globalUser.avatarUrl || globalUser.avatar)!}
-                    alt={userName}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  userName.slice(0, 2).toUpperCase()
-                )}
-              </Link>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <UserIcon className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                  My Profile
+                </Link>
+                <Link
+                  href="/communities"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Users className="h-4 w-4 text-cyan-700 dark:text-cyan-400" />
+                  Communities
+                </Link>
+                <Link
+                  href="/services/careers"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Briefcase className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                  Careers &amp; Openings
+                </Link>
+                <Link
+                  href="/marketplace"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Store className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  Marketplace
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setTypeFilter("saved")}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Bookmark className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                  Saved items
+                </button>
+              </nav>
+            </div>
+          </aside>
+
+          {/* Feed Column */}
+          <div className="space-y-5 lg:col-span-6">
+            {/* Inline Facebook/LinkedIn-style Composer Card */}
+            <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/profile"
+                  className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-amber-600 to-amber-800 text-white text-xs font-bold flex items-center justify-center shrink-0"
+                >
+                  {globalUser?.avatarUrl || globalUser?.avatar ? (
+                    <img
+                      src={(globalUser.avatarUrl || globalUser.avatar)!}
+                      alt={userName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    userName.slice(0, 2).toUpperCase()
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerDefaultType("discussion");
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex-1 text-left rounded-full border border-stone-200 dark:border-slate-700 bg-[#faf8f4] dark:bg-slate-800/80 hover:bg-stone-100 dark:hover:bg-slate-800 px-4 py-2.5 text-sm text-slate-500 dark:text-slate-300 transition-colors min-h-[44px]"
+                >
+                  Start a post, {userName}…
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerDefaultType("discussion");
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ImageIcon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                  Photo / Media
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerDefaultType("job");
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Briefcase className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  Job / Opportunity
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerDefaultType("marketplace");
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Store className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  Marketplace
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setComposerDefaultType("announcement");
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  Update
+                </button>
+              </div>
+            </div>
+
+            {/* Feed Scope Tabs: For You / Following / Saved */}
+            <div className="flex items-center gap-2 rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 shadow-xs">
               <button
                 type="button"
-                onClick={() => setIsCreatePostOpen(true)}
-                className="flex-1 text-left rounded-xl border border-stone-200 dark:border-slate-700 bg-[#faf8f4] dark:bg-slate-800/80 hover:bg-stone-100 dark:hover:bg-slate-800 px-4 py-2.5 text-sm text-slate-500 dark:text-slate-300 transition-colors min-h-[44px]"
+                onClick={() => {
+                  setFeedScope("all");
+                  if (typeFilter === "saved") setTypeFilter("all");
+                }}
+                className={`flex-1 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  feedScope === "all" && typeFilter !== "saved"
+                    ? "bg-amber-700 text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800"
+                }`}
               >
-                What&apos;s on your mind, {userName}? Share an update or photo…
+                For You
               </button>
               <button
                 type="button"
-                onClick={() => setIsCreatePostOpen(true)}
-                className="rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 min-h-[44px] shrink-0 transition-colors"
+                onClick={() => {
+                  setFeedScope("following");
+                  if (typeFilter === "saved") setTypeFilter("all");
+                }}
+                className={`flex-1 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  feedScope === "following" && typeFilter !== "saved"
+                    ? "bg-amber-700 text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800"
+                }`}
               >
-                Post
+                Following
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter("saved")}
+                className={`flex-1 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  typeFilter === "saved"
+                    ? "bg-amber-700 text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                Saved ({Object.keys(savedPosts).length})
               </button>
             </div>
 
@@ -675,21 +896,28 @@ export default function BlogPage() {
                     onEditPost={handleEditPost}
                     onDeletePost={handleDeletePost}
                     liked={likedPosts.includes(post.id)}
-                    onLike={() => {
-                      if (likedPosts.includes(post.id)) {
-                        unlikePost({ postId: post.id });
+                    onLike={(postId, reactionType) => {
+                      if (reactionType) {
+                        likePost({ postId, reactionType });
+                        if (!likedPosts.includes(postId)) {
+                          handleToggleLike(postId);
+                        }
                       } else {
-                        likePost({ postId: post.id });
+                        unlikePost({ postId });
+                        if (likedPosts.includes(postId)) {
+                          handleToggleLike(postId);
+                        }
                       }
-                      handleToggleLike(post.id);
                     }}
-                    onComment={(postId, content) =>
-                      handleComment(postId, content)
+                    onComment={(postId, content, parentCommentId) =>
+                      handleComment(postId, content, parentCommentId)
                     }
                     onEditComment={handleEditComment}
                     onDeleteComment={handleDeleteComment}
                     onFetchComments={handleFetchComments}
                     onShare={handleSharePost}
+                    onRepost={handleRepost}
+                    onSelectTag={(tag) => setSearch(tag)}
                     saved={Boolean(savedPosts[post.id])}
                     onToggleSave={() => toggleSavePost(post)}
                   />
@@ -711,7 +939,7 @@ export default function BlogPage() {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-6 lg:col-span-3">
             <FeedTrends
               filter={feedLocation.filter}
               label={feedLocation.label}
@@ -774,6 +1002,7 @@ export default function BlogPage() {
       <CreatePostModal
         isOpen={isCreatePostOpen}
         onClose={() => setIsCreatePostOpen(false)}
+        defaultPostType={composerDefaultType}
         onSubmit={handleCreatePost}
       />
 

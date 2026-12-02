@@ -194,6 +194,7 @@ export const socialLikes = pgTable(
     postId: integer("post_id").references(() => socialPosts.id),
     commentId: integer("comment_id").references(() => socialComments.id),
     likeType: text("like_type").default("post"), // post, comment
+    reactionType: text("reaction_type").default("like"), // like, celebrate, support, love, insightful
     createdAt: timestamp("created_at").defaultNow(),
   },
   (t) => ({
