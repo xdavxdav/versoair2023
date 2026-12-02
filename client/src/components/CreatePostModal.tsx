@@ -3,23 +3,31 @@
 
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Image as ImageIcon, Smile, Tag, Loader2 } from "lucide-react";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { authenticatedFetch } from "@/lib/auth";
 
 const QUICK_EMOJIS = ["🔥", "✨", "👏", "❤️", "🎵", "💼", "🚀", "🙌"];
+const POST_TYPES = [
+  { id: "discussion", label: "Discussion" },
+  { id: "job", label: "Opportunity / Job" },
+  { id: "marketplace", label: "Marketplace" },
+  { id: "announcement", label: "Announcement" },
+] as const;
 
 interface CreatePostModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultPostType?: string;
   onSubmit: (postData: {
     content: string;
     imageUrls?: string[];
     videoUrl?: string;
     allowMediaDownload?: boolean;
     tags?: string[];
+    postType?: string;
   }) => void;
   isLoading?: boolean;
 }
@@ -27,12 +35,20 @@ interface CreatePostModalProps {
 export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   isOpen,
   onClose,
+  defaultPostType = "discussion",
   onSubmit,
   isLoading = false,
 }) => {
   useScrollLock(isOpen);
   const [content, setContent] = useState("");
+  const [postType, setPostType] = useState(defaultPostType);
   const [tags, setTags] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setPostType(defaultPostType || "discussion");
+    }
+  }, [isOpen, defaultPostType]);
   const [tagInput, setTagInput] = useState("");
   const [allowMediaDownload, setAllowMediaDownload] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -91,6 +107,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         imageUrls: imageUrls.length > 0 ? imageUrls : undefined,
         tags: tags.length > 0 ? tags : undefined,
         allowMediaDownload,
+        postType,
       });
       setContent("");
       setTags([]);
@@ -149,6 +166,24 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
               {/* Scrollable Content Body */}
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-4 sm:p-6 space-y-4">
+                {/* Post Type Selector */}
+                <div className="flex flex-wrap gap-2">
+                  {POST_TYPES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setPostType(t.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                        postType === t.id
+                          ? "bg-amber-600 text-white"
+                          : "bg-slate-800 text-slate-300 border border-white/10 hover:bg-slate-700"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* Text Input */}
                 <textarea
                   value={content}

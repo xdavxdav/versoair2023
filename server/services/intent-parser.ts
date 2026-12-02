@@ -39,7 +39,7 @@ const SECTOR_PATTERNS: Array<{
     slug: "batiment",
     label: "Construction / Bâtiment",
     patterns:
-      /\b(flood|plumb|roof|leak|pipe|burst|construct|build|contractor|electrician|electric|wir(ing|e)|hvac|heat|cool|renovate|renovation|repair|fix|handyman|carpenter|mason|concrete|demolition|foundation|insulation|plombier|toiture|fuite|tuyau|maçon|charpentier|rénovation)\b/i,
+      /\b(flood|plumb|plumber|plumbing|roof|roofer|roofing|leak|pipe|burst|sink|faucet|toilet|drain|locksmith|construct|build|contractor|electrician|electric|wir(ing|e)|hvac|heat|cool|renovate|renovation|repair|fix|handyman|carpenter|mason|concrete|demolition|foundation|insulation|plombier|plomberie|toiture|couvreur|fuite|tuyau|lavabo|lavabot|évier|evier|robinet|toilette|toilettes|wc|douche|baignoire|canalisation|débouchage|debouchage|chauffe-eau|serrurier|serrure|vitre|vitrier|climatisation|peintre|peinture|menuisier|carreleur|maçon|charpentier|rénovation|dépannage|depannage)\b/i,
     urgencyBoost: 3,
   },
   // Metalworking / metallurgy
@@ -56,12 +56,12 @@ const SECTOR_PATTERNS: Array<{
     patterns:
       /\b(hotel|motel|hostel|resort|guesthouse|inn|lodge|b&b|bed and breakfast|accommodation|tourism|travel|booking|reservation|room|suite|check.?in|hébergement|auberge|chambre|séjour|tourisme|voyage)\b/i,
   },
-  // Commerce / Retail
+  // Commerce / Retail / Fashion & Tailoring
   {
     slug: "commerce",
     label: "Commerce / Retail",
     patterns:
-      /\b(shop|store|retail|supermarket|mall|market|grocery|boutique|warehouse|wholesale|distributor|vendor|merchant|e-commerce|magasin|épicerie|marché|vente|achat|commerce|détail)\b/i,
+      /\b(shop|store|retail|supermarket|mall|market|grocery|boutique|warehouse|wholesale|distributor|vendor|merchant|e-commerce|tailor|sewing|seamstress|alterations|clothing|fashion|apparel|magasin|épicerie|marché|vente|achat|commerce|détail|couturier|couturière|couturiere|couture|tailleur|retouche|styliste|mode|textile|vêtement|vetement|habillement|confection)\b/i,
   },
   // Automotive
   {
@@ -154,7 +154,7 @@ const SECTOR_PATTERNS: Array<{
 // ─── Emergency keywords (boost urgency significantly) ─────────────────────────
 
 const EMERGENCY_PATTERNS =
-  /\b(emergency|urgent|help|sos|flooded|fire|broken|burst|leak|accident|injured|stuck|locked out|gas leak|power out|no (water|heat|power|electric)|urgence|secours|inondation|incendie|accident|cassé|fuite de gaz|panne)\b/i;
+  /\b(emergency|urgent|help|sos|flooded|fire|broken|burst|leak|accident|injured|stuck|locked out|gas leak|power out|no (water|heat|power|electric)|urgence|secours|inondation|inondé|inonde|incendie|accident|cassé|cassée|cassee|casser|brisé|brise|briser|bouché|bouchee|déboucher|deboucher|fuit|fuite de gaz|panne)\b/i;
 
 const HIGH_URGENCY_PATTERNS =
   /\b(asap|right now|immediately|today|tonight|fast|quick|rapid|soon|hurry|tout de suite|maintenant|vite|rapidement|pressé|dépêchez)\b/i;

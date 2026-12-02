@@ -384,6 +384,7 @@ export async function ensureAllTables(
       `CREATE INDEX IF NOT EXISTS social_posts_city_idx ON social_posts (city_id, created_at DESC)`,
       `CREATE INDEX IF NOT EXISTS social_posts_country_idx ON social_posts (country_code, created_at DESC)`,
       `CREATE INDEX IF NOT EXISTS social_posts_neighbourhood_idx ON social_posts (neighbourhood_id, created_at DESC)`,
+      `ALTER TABLE social_likes ADD COLUMN IF NOT EXISTS reaction_type TEXT DEFAULT 'like'`,
       `ALTER TABLE albums ADD COLUMN IF NOT EXISTS pochette TEXT`,
     ];
     for (const alt of INBOX_MESSAGES_ADDITIONS) {

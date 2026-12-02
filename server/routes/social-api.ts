@@ -805,11 +805,23 @@ router.delete("/posts/:postId", async (req: Request, res: Response) => {
 // LIKES ENDPOINTS
 // ============================================
 
-// POST /api/social/posts/:postId/like - Like a post
+const ALLOWED_REACTIONS = new Set([
+  "like",
+  "celebrate",
+  "support",
+  "love",
+  "insightful",
+]);
+
+// POST /api/social/posts/:postId/like - Like or react to a post
 router.post("/posts/:postId/like", async (req: Request, res: Response) => {
   try {
     const { postId } = req.params;
     const appUserId = req.user?.userId;
+    const rawReaction = String(req.body?.reactionType || "like").toLowerCase();
+    const reactionType = ALLOWED_REACTIONS.has(rawReaction)
+      ? rawReaction
+      : "like";
 
     if (!appUserId) {
       return res
@@ -819,7 +831,7 @@ router.post("/posts/:postId/like", async (req: Request, res: Response) => {
 
     const userId = await getSocialProfileId(Number(appUserId));
 
-    // Check if already liked
+    // Check if already liked — if so, allow switching reactionType seamlessly
     const existingLike = await db
       .select()
       .from(socialLikes)
@@ -832,16 +844,31 @@ router.post("/posts/:postId/like", async (req: Request, res: Response) => {
       .limit(1);
 
     if (existingLike.length) {
-      return res
-        .status(400)
-        .json({ success: false, error: "Already liked this post" });
+      if (existingLike[0].reactionType !== reactionType) {
+        await db
+          .update(socialLikes)
+          .set({ reactionType })
+          .where(eq(socialLikes.id, existingLike[0].id));
+      }
+      const [postRow] = await db
+        .select()
+        .from(socialPosts)
+        .where(eq(socialPosts.id, parseInt(postId)))
+        .limit(1);
+      return res.json({
+        success: true,
+        data: postRow,
+        reactionType,
+        message: "Reaction updated",
+      });
     }
 
-    // Add like
+    // Add like/reaction
     await db.insert(socialLikes).values({
       userId,
       postId: parseInt(postId),
       likeType: "post",
+      reactionType,
     });
 
     // Update post like count
