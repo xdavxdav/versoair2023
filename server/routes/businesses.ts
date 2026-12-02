@@ -315,6 +315,7 @@ router.get(
       sortBy = "created_at",
       order = "DESC",
       countryCode = "",
+      cityId = "",
     } = req.query;
 
     const offset = ((Number(page) - 1) * Number(limit)) as number;
@@ -381,6 +382,12 @@ router.get(
         (params.length + 1) +
         ")";
       params.push(`%${locationFilter}%`);
+    }
+
+    const parsedCityId = Number(cityId);
+    if (cityId && Number.isInteger(parsedCityId) && parsedCityId > 0) {
+      whereClause += " AND b.city_id = $" + (params.length + 1);
+      params.push(parsedCityId);
     }
 
     // Support both 'category' (from dashboard-admin) and 'categoryId' (legacy)

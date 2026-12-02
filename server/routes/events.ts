@@ -155,11 +155,24 @@ router.get("/", async (req, res) => {
       .trim()
       .toUpperCase();
     const search = String(req.query.q || "").trim();
+    const rawCityId = req.query.cityId ? Number(req.query.cityId) : null;
     const values: unknown[] = [];
     const filters = [
       "e.status = 'PUBLISHED'",
       "COALESCE(e.ends_at, e.starts_at + INTERVAL '6 hours') >= NOW()",
     ];
+    if (rawCityId !== null && Number.isInteger(rawCityId) && rawCityId > 0) {
+      const { rows: cityRows } = await pool.query(
+        `SELECT name FROM cities WHERE id = $1 LIMIT 1`,
+        [rawCityId],
+      );
+      const cityName = cityRows[0]?.name ? String(cityRows[0].name).trim() : "";
+      if (!cityName) {
+        return res.json({ success: true, data: [] });
+      }
+      values.push(cityName);
+      filters.push(`lower(trim(COALESCE(e.city, ''))) = lower(trim($${values.length}))`);
+    }
     if (type) {
       values.push(type);
       filters.push(`e.event_type = $${values.length}`);

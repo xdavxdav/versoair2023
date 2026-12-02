@@ -35,6 +35,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuthContext } from "@/contexts/AuthContext";
+import { useCountry } from "@/contexts/CountryContext";
+import { CityFilter } from "@/components/CityFilter";
 import { useCheckoutReturn } from "@/hooks/use-checkout-return";
 import { authenticatedFetch } from "@/lib/auth";
 import { EVENT_CATEGORIES, formatCadCents } from "@shared/event-arsenal";
@@ -62,6 +64,7 @@ interface PublicEventRecord {
 
 export default function EventsPage() {
   const { user } = useAuthContext();
+  const { selectedCountry } = useCountry();
   const hostFeeOffer = useActiveOffer("event_host_fee");
   const studioRef = useRef<HTMLDivElement | null>(null);
 
@@ -69,6 +72,7 @@ export default function EventsPage() {
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedCityId, setSelectedCityId] = useState<string>("");
   const [message, setMessage] = useState<{
     kind: "info" | "error";
     text: string;
@@ -84,12 +88,17 @@ export default function EventsPage() {
     useState<HostedEventRecord | null>(null);
   const [busyEventId, setBusyEventId] = useState<number | null>(null);
 
+  useEffect(() => {
+    setSelectedCityId("");
+  }, [selectedCountry]);
+
   const loadPublicEvents = useCallback(async () => {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (typeFilter) qs.set("type", typeFilter);
       if (searchQuery.trim()) qs.set("q", searchQuery.trim());
+      if (selectedCityId) qs.set("cityId", selectedCityId);
       const suffix = qs.toString() ? `?${qs.toString()}` : "";
       const response = await fetch(`/api/events${suffix}`);
       const payload = await response.json();
@@ -105,7 +114,7 @@ export default function EventsPage() {
     } finally {
       setLoading(false);
     }
-  }, [typeFilter, searchQuery]);
+  }, [typeFilter, searchQuery, selectedCityId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -598,15 +607,25 @@ export default function EventsPage() {
               </h2>
             </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                placeholder="Search events, venues, cities..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <CityFilter
+                countryCode={selectedCountry || "CA"}
+                cityId={selectedCityId}
+                onCityChange={(nextId) => setSelectedCityId(nextId)}
+                showNeighbourhood={false}
+                allCitiesLabel="All cities"
+                selectClassName="h-10 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  placeholder="Search events, venues..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
             </div>
           </div>
 

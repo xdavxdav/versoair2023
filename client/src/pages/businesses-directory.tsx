@@ -55,6 +55,7 @@ import { parseClaimed } from "@/lib/business-status";
 import { AnimatePresence } from "framer-motion";
 import { AuthHelper } from "@/components/AuthHelper";
 import { useCountry } from "@/contexts/CountryContext";
+import { CityFilter } from "@/components/CityFilter";
 import { useLanguage } from "@/components/LanguageSwitcher";
 import { useTranslate } from "@/hooks/use-translate";
 import { SeoHead } from "@/components/seo/SeoHead";
@@ -427,6 +428,7 @@ async function searchBusinessesByCategory(params: {
   query?: string;
   location?: string;
   countryCode?: string;
+  cityId?: string;
   page?: number;
   limit?: number;
 }): Promise<{ data: Business[]; total: number; success: boolean }> {
@@ -441,6 +443,7 @@ async function searchBusinessesByCategory(params: {
     if (params.location) queryParams.append("location", params.location);
     if (params.countryCode)
       queryParams.append("countryCode", params.countryCode);
+    if (params.cityId) queryParams.append("cityId", params.cityId);
 
     // 1) Specific subcategory slug → exact categoryId(s)
     if (
@@ -637,9 +640,16 @@ export default function BusinessesDirectory() {
   } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
+  const [selectedCityId, setSelectedCityId] = useState("");
+  const [selectedNeighbourhood, setSelectedNeighbourhood] = useState("");
   const [databaseConnected, setDatabaseConnected] = useState<boolean | null>(
     null,
   );
+
+  useEffect(() => {
+    setSelectedCityId("");
+    setSelectedNeighbourhood("");
+  }, [DIRECTORY_COUNTRY_CODE]);
 
   // Test database connection and ensure auth
   useEffect(() => {
@@ -671,6 +681,7 @@ export default function BusinessesDirectory() {
       const result = await searchBusinessesByCategory({
         category: category.id,
         countryCode: DIRECTORY_COUNTRY_CODE,
+        cityId: selectedCityId || undefined,
         limit: 12,
         page: 1,
       });
@@ -815,8 +826,9 @@ export default function BusinessesDirectory() {
         subcategorySlug: selectedSubcategory?.categoryId,
         category: selectedCategory?.id,
         query: searchQuery,
-        location: locationQuery,
+        location: selectedNeighbourhood || locationQuery,
         countryCode: DIRECTORY_COUNTRY_CODE,
+        cityId: selectedCityId || undefined,
         page,
         limit: 12,
       });
@@ -838,6 +850,8 @@ export default function BusinessesDirectory() {
       selectedSubcategory,
       searchQuery,
       locationQuery,
+      selectedCityId,
+      selectedNeighbourhood,
       searchMode,
       DIRECTORY_COUNTRY_CODE,
     ],
@@ -845,7 +859,11 @@ export default function BusinessesDirectory() {
 
   // Keep standard search responsive; AI intent search runs on explicit submit.
   useEffect(() => {
-    if (searchMode !== "standard" || (!searchQuery && !locationQuery)) return;
+    if (
+      searchMode !== "standard" ||
+      (!searchQuery && !locationQuery && !selectedCityId && !selectedNeighbourhood)
+    )
+      return;
     const timer = setTimeout(() => {
       handleSearch(1);
     }, 500);
@@ -989,11 +1007,28 @@ export default function BusinessesDirectory() {
                     className="pl-12 h-14 border-0 bg-gray-50 rounded-xl text-gray-900 placeholder:text-slate-700"
                   />
                 </div>
+                <CityFilter
+                  countryCode={DIRECTORY_COUNTRY_CODE}
+                  cityId={selectedCityId}
+                  onCityChange={(nextId) => {
+                    setSelectedCityId(nextId);
+                    setSelectedNeighbourhood("");
+                  }}
+                  neighbourhood={selectedNeighbourhood}
+                  onNeighbourhoodChange={(area) => {
+                    setSelectedNeighbourhood(area);
+                    if (area) setLocationQuery(area);
+                  }}
+                  allCitiesLabel={tr(`All cities (${DIRECTORY_MARKET_LABEL})`)}
+                  allNeighbourhoodsLabel={tr("All areas")}
+                  selectClassName="h-14 border-0 bg-gray-50 rounded-xl text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="md:w-auto"
+                />
                 <div className="flex-1 relative min-w-0">
                   <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-700" />
                   <Input
                     type="text"
-                    placeholder={tr("Country, city...")}
+                    placeholder={tr("City, region, or address...")}
                     value={locationQuery}
                     onChange={(e) => setLocationQuery(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSearch()}
