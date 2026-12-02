@@ -386,7 +386,14 @@ router.get(
 
     const parsedCityId = Number(cityId);
     if (cityId && Number.isInteger(parsedCityId) && parsedCityId > 0) {
-      whereClause += " AND b.city_id = $" + (params.length + 1);
+      whereClause +=
+        " AND (b.city_id = $" +
+        (params.length + 1) +
+        " OR (b.city_id IS NULL AND (EXISTS (SELECT 1 FROM cities c WHERE c.id = $" +
+        (params.length + 1) +
+        " AND lower(trim(COALESCE(b.city_name, ''))) = lower(trim(c.name))) OR EXISTS (SELECT 1 FROM neighbourhoods n WHERE n.city_id = $" +
+        (params.length + 1) +
+        " AND lower(trim(COALESCE(b.city_name, ''))) = lower(trim(n.name))))))";
       params.push(parsedCityId);
     }
 

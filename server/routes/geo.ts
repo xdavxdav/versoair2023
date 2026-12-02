@@ -46,10 +46,10 @@ router.get(
     if (countryId) {
       const cid = parseInt(countryId as string, 10);
       const result = await db.execute(
-        sql`SELECT c.id, c.name, c.region_id AS "regionId", r.name AS "regionName", r.country_id AS "countryId"
+        sql`SELECT c.id, c.name, c.region_id AS "regionId", r.name AS "regionName", COALESCE(c.country_id, r.country_id) AS "countryId"
             FROM cities c
-            JOIN regions r ON c.region_id = r.id
-            WHERE r.country_id = ${cid}
+            LEFT JOIN regions r ON c.region_id = r.id
+            WHERE COALESCE(c.country_id, r.country_id) = ${cid}
             ORDER BY c.name`,
       );
       return res.json(result.rows);

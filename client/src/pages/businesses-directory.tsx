@@ -617,6 +617,17 @@ export default function BusinessesDirectory() {
     DIRECTORY_COUNTRY_CODE,
     currentLang,
   );
+  const countryDisplayName = (() => {
+    try {
+      return (
+        new Intl.DisplayNames([currentLang], { type: "region" }).of(
+          DIRECTORY_COUNTRY_CODE,
+        ) ?? DIRECTORY_COUNTRY_CODE
+      );
+    } catch {
+      return DIRECTORY_COUNTRY_CODE;
+    }
+  })();
   const continentAdj = getContinentAdjective(DIRECTORY_COUNTRY_CODE);
   const continentName = getContinentForCountry(DIRECTORY_COUNTRY_CODE);
   const [headingTop, headingBottom] = tr(
@@ -1019,7 +1030,7 @@ export default function BusinessesDirectory() {
                     setSelectedNeighbourhood(area);
                     if (area) setLocationQuery(area);
                   }}
-                  allCitiesLabel={tr(`All cities (${DIRECTORY_MARKET_LABEL})`)}
+                  allCitiesLabel={tr(`All cities (${countryDisplayName})`)}
                   allNeighbourhoodsLabel={tr("All areas")}
                   selectClassName="h-14 border-0 bg-gray-50 rounded-xl text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                   className="md:w-auto"
